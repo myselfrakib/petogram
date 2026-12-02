@@ -163,8 +163,8 @@ export function ProfileScreen() {
             variant="secondary"
             onClick={async () => {
               const ok = await shareContent({
-                title: `${viewedPet.name} on PawGram`,
-                text: `Follow @${viewedPet.handle} on PawGram!`,
+                title: `${viewedPet.name} on Petogram`,
+                text: `Follow @${viewedPet.handle} on Petogram!`,
               });
               if (ok) showToast('Profile link copied');
             }}
@@ -325,7 +325,7 @@ export function ProfileScreen() {
           </div>
           <p className="text-[13px] text-[var(--muted)] max-w-[280px]">
             Anyone scanning this collar tag can view {viewedPet.name}’s profile
-            and reach {viewedPet.ownerName} via masked calling or PawGram chat
+            and reach {viewedPet.ownerName} via masked calling or Petogram chat
             without exposing your personal phone number.
           </p>
           <Button
@@ -405,7 +405,7 @@ export function ProfileScreen() {
                 ageText: '1 year',
                 colour: 'Brown',
                 vaccinated: true,
-                bio: 'New to PawGram!',
+                bio: 'New to Petogram!',
                 city: owner.city,
                 avatar:
                   'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400&auto=format&fit=crop',

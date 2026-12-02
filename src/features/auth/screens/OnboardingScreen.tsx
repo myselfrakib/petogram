@@ -5,7 +5,7 @@ import { Button, Input } from '../../../components/ui';
 import { useAppStore } from '../../../store/useAppStore';
 import type { Species } from '../../../types';
 
-const TAKEN_USERNAMES = ['admin', 'pawgram', 'support'];
+const TAKEN_USERNAMES = ['admin', 'petogram', 'support'];
 
 export function OnboardingScreen() {
   const navigate = useNavigate();

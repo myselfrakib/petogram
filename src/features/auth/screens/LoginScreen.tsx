@@ -23,7 +23,7 @@ export function LoginScreen() {
 
   const handleCompleteAuth = () => {
     loginDemo();
-    showToast('Signed in to PawGram!', 'success');
+    showToast('Signed in to Petogram!', 'success');
     navigate('/');
   };
 

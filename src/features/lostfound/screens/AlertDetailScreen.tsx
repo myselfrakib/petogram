@@ -33,7 +33,7 @@ export function AlertDetailScreen() {
   const sanitizeDigits = (num: string) => num.replace(/[^\d]/g, '');
   const toWaUrl = (num: string, petName: string, ownerName: string) =>
     `https://wa.me/${sanitizeDigits(num)}?text=${encodeURIComponent(
-      `Hi ${ownerName}, I found ${petName} from your PawGram lost alert!`
+      `Hi ${ownerName}, I found ${petName} from your Petogram lost alert!`
     )}`;
   const toTelUrl = (num: string) => `tel:${num.replace(/[^\d+]/g, '')}`;
 
@@ -422,7 +422,7 @@ export function AlertDetailScreen() {
               navigate(`/inbox/${chatId}`);
             }}
           >
-            Message in PawGram
+            Message in Petogram
           </Button>
 
           {alert.status !== 'reunited' && (

@@ -409,7 +409,7 @@ export const INITIAL_LOST_ALERTS: LostAlert[] = [
     ageText: '4 years',
     collar: 'Blue reflective collar',
     temperament: 'Calm',
-    description: 'Black and white indie dog. Safely back home thanks to PawGram neighbours!',
+    description: 'Black and white indie dog. Safely back home thanks to Petogram neighbours!',
     photos: [
       'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&auto=format&fit=crop',
     ],

@@ -205,7 +205,7 @@ export function PostCard({ post }: { post: PostItem }) {
             type="button"
             onClick={async () => {
               const ok = await shareContent({
-                title: `${post.petHandle} on PawGram`,
+                title: `${post.petHandle} on Petogram`,
                 text: post.caption,
                 url: `${window.location.origin}/p/${post.id}`,
               });

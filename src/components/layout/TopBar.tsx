@@ -21,7 +21,7 @@ export function TopBar() {
         onClick={() => navigate('/')}
         className="font-heading font-extrabold text-[24px] tracking-tight text-[var(--text)] flex items-center gap-1.5 cursor-pointer"
       >
-        <span>PawGram</span>
+        <span>Petogram</span>
       </button>
 
       <div className="flex items-center gap-1.5">

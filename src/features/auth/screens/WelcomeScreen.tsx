@@ -33,7 +33,7 @@ export function WelcomeScreen() {
   return (
     <div className="min-h-screen flex flex-col p-6 bg-[var(--bg)]">
       <div className="flex justify-between items-center">
-        <span className="font-heading font-extrabold text-[22px]">PawGram</span>
+        <span className="font-heading font-extrabold text-[22px]">Petogram</span>
         <button
           type="button"
           onClick={() => navigate('/login')}

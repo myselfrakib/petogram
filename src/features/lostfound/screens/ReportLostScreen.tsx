@@ -283,7 +283,7 @@ export function ReportLostScreen() {
           )}
 
           <div className="bg-[var(--surface-subtle)] rounded-[14px] p-3 text-[13px]">
-            <b>Preview:</b> Alerting ~140 PawGram users within {radiusKm} km of{' '}
+            <b>Preview:</b> Alerting ~140 Petogram users within {radiusKm} km of{' '}
             {approxLocation}.
           </div>
 

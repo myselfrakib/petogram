@@ -352,6 +352,8 @@ export const INITIAL_LOST_ALERTS: LostAlert[] = [
     rewardInr: 3000,
     status: 'lost',
     contactMode: 'both',
+    whatsappNumber: '+91 98300 54321',
+    callNumber: '+91 98300 54321',
     sightings: [
       {
         id: 'sg_1',
@@ -391,6 +393,7 @@ export const INITIAL_LOST_ALERTS: LostAlert[] = [
     rewardInr: 1500,
     status: 'lost',
     contactMode: 'chat',
+    whatsappNumber: '+91 98301 77889',
     sightings: [],
     createdAt: '1d ago',
   },
@@ -668,3 +671,4 @@ export const INITIAL_REPORTS: ModerationReport[] = [
     status: 'pending',
   },
 ];
+

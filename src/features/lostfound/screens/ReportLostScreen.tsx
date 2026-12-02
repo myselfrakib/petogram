@@ -29,6 +29,12 @@ export function ReportLostScreen() {
   const [contactMode, setContactMode] = useState<'chat' | 'call' | 'both'>(
     'both'
   );
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    owner.phone || '+91 98300 12345'
+  );
+  const [callNumber, setCallNumber] = useState(
+    owner.phone || '+91 98300 12345'
+  );
 
   const selectedPet = pets.find((p) => p.id === petId) || pets[0];
 
@@ -38,8 +44,19 @@ export function ReportLostScreen() {
     showToast('Updated pin to your current location');
   };
 
+  const needsWhatsapp = contactMode === 'chat' || contactMode === 'both';
+  const needsCall = contactMode === 'call' || contactMode === 'both';
+
   const handlePublish = () => {
     if (!selectedPet) return;
+    if (needsWhatsapp && !whatsappNumber.trim()) {
+      showToast('Please enter your WhatsApp number for chat', 'alert');
+      return;
+    }
+    if (needsCall && !callNumber.trim()) {
+      showToast('Please enter your phone number for calls', 'alert');
+      return;
+    }
     const id = `alert_${Date.now()}`;
     addLostAlert({
       id,
@@ -67,6 +84,8 @@ export function ReportLostScreen() {
       rewardInr: reward ? Number(reward) || undefined : undefined,
       status: 'lost',
       contactMode,
+      whatsappNumber: needsWhatsapp ? whatsappNumber.trim() : undefined,
+      callNumber: needsCall ? callNumber.trim() : undefined,
       sightings: [],
       createdAt: 'Just now',
     });
@@ -235,11 +254,33 @@ export function ReportLostScreen() {
                       : 'bg-[var(--surface)] border-[var(--border-strong)]'
                   }`}
                 >
-                  {m === 'both' ? 'Chat & Call' : m}
+                  {m === 'both' ? 'Chat & Call' : m === 'chat' ? 'WhatsApp Chat' : 'Call'}
                 </button>
               ))}
             </div>
           </div>
+
+          {needsWhatsapp && (
+            <Input
+              label="WhatsApp number (shown to finder)"
+              type="tel"
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value)}
+              placeholder="+91 98300 12345"
+              required
+            />
+          )}
+
+          {needsCall && (
+            <Input
+              label="Call number (shown to finder)"
+              type="tel"
+              value={callNumber}
+              onChange={(e) => setCallNumber(e.target.value)}
+              placeholder="+91 98300 12345"
+              required
+            />
+          )}
 
           <div className="bg-[var(--surface-subtle)] rounded-[14px] p-3 text-[13px]">
             <b>Preview:</b> Alerting ~140 PawGram users within {radiusKm} km of{' '}
@@ -256,3 +297,4 @@ export function ReportLostScreen() {
     </div>
   );
 }
+

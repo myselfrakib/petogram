@@ -125,6 +125,8 @@ export interface LostAlert {
   rewardInr?: number;
   status: 'lost' | 'found' | 'reunited';
   contactMode: 'chat' | 'call' | 'both';
+  whatsappNumber?: string;
+  callNumber?: string;
   sightings: Sighting[];
   createdAt: string;
 }
@@ -247,3 +249,4 @@ export interface ModerationReport {
   createdAt: string;
   status: 'pending' | 'resolved';
 }
+

@@ -69,3 +69,4 @@ export async function validateVideoDuration(
     video.src = url;
   });
 }
+

@@ -104,3 +104,4 @@ export function NotificationsScreen() {
     </div>
   );
 }
+

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Download, Flag, Phone, Share2 } from 'lucide-react';
+import { ArrowLeft, Copy, Download, Flag, MessageCircle, Phone, Share2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   BottomSheet,
@@ -26,8 +26,16 @@ export function AlertDetailScreen() {
 
   const alert = lostAlerts.find((a) => a.id === alertId);
   const [sightingOpen, setSightingOpen] = useState(false);
+  const [foundOpen, setFoundOpen] = useState(false);
   const [sightingLoc, setSightingLoc] = useState('');
   const [sightingNote, setSightingNote] = useState('');
+
+  const sanitizeDigits = (num: string) => num.replace(/[^\d]/g, '');
+  const toWaUrl = (num: string, petName: string, ownerName: string) =>
+    `https://wa.me/${sanitizeDigits(num)}?text=${encodeURIComponent(
+      `Hi ${ownerName}, I found ${petName} from your PawGram lost alert!`
+    )}`;
+  const toTelUrl = (num: string) => `tel:${num.replace(/[^\d+]/g, '')}`;
 
   if (!alert) {
     return (
@@ -225,16 +233,17 @@ export function AlertDetailScreen() {
               <Button
                 variant="outline"
                 className="border-2 border-[var(--success)]"
-                onClick={() => {
-                  updateAlertStatus(alert.id, 'reunited');
-                  showToast('Thank you! Owner notified.', 'success');
-                }}
+                onClick={() => setFoundOpen(true)}
               >
                 I found it
               </Button>
               <Button
                 variant="outline"
                 onClick={() => {
+                  if (alert.whatsappNumber && (alert.contactMode === 'chat' || alert.contactMode === 'both')) {
+                    setFoundOpen(true);
+                    return;
+                  }
                   const chatId = startChatWith(
                     `${alert.ownerName} (${alert.petName}’s owner)`,
                     `owner_${alert.petName.toLowerCase()}`,
@@ -248,9 +257,13 @@ export function AlertDetailScreen() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() =>
-                  showToast('Connecting masked call to owner...')
-                }
+                onClick={() => {
+                  if (alert.callNumber) {
+                    setFoundOpen(true);
+                  } else {
+                    showToast('Owner prefers WhatsApp / chat only');
+                  }
+                }}
               >
                 <Phone size={15} /> Call
               </Button>
@@ -310,6 +323,127 @@ export function AlertDetailScreen() {
           </Button>
         </form>
       </BottomSheet>
+
+      {/* I Found It / Contact Owner BottomSheet */}
+      <BottomSheet
+        open={foundOpen}
+        onClose={() => setFoundOpen(false)}
+        title={`Contact ${alert.ownerName} about ${alert.petName}`}
+      >
+        <div className="flex flex-col gap-3">
+          <p className="text-[13px] text-[var(--muted)]">
+            Reach out to {alert.ownerName} directly using their preferred
+            contact details below:
+          </p>
+
+          {(alert.contactMode === 'chat' || alert.contactMode === 'both') &&
+            alert.whatsappNumber && (
+              <div className="bg-[var(--bg)] rounded-[14px] p-3.5 border border-[var(--border)] flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-[12px] font-semibold text-[var(--success)]">
+                      WhatsApp Chat
+                    </div>
+                    <div className="font-bold text-[16px]">
+                      {alert.whatsappNumber}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Copy WhatsApp number"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(alert.whatsappNumber!);
+                      showToast('WhatsApp number copied');
+                    }}
+                    className="w-10 h-10 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center cursor-pointer"
+                  >
+                    <Copy size={16} />
+                  </button>
+                </div>
+                <a
+                  href={toWaUrl(
+                    alert.whatsappNumber,
+                    alert.petName,
+                    alert.ownerName
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-h-[44px] rounded-full bg-[#25D366] text-[#111B21] font-semibold text-[14px] flex items-center justify-center gap-2 no-underline"
+                >
+                  <MessageCircle size={17} /> Chat on WhatsApp
+                </a>
+              </div>
+            )}
+
+          {(alert.contactMode === 'call' || alert.contactMode === 'both') &&
+            alert.callNumber && (
+              <div className="bg-[var(--bg)] rounded-[14px] p-3.5 border border-[var(--border)] flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-[12px] font-semibold text-[var(--primary-text)]">
+                      Phone Call
+                    </div>
+                    <div className="font-bold text-[16px]">
+                      {alert.callNumber}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Copy call number"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(alert.callNumber!);
+                      showToast('Phone number copied');
+                    }}
+                    className="w-10 h-10 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center cursor-pointer"
+                  >
+                    <Copy size={16} />
+                  </button>
+                </div>
+                <a
+                  href={toTelUrl(alert.callNumber)}
+                  className="min-h-[44px] rounded-full bg-[var(--primary)] text-[#221C18] font-semibold text-[14px] flex items-center justify-center gap-2 no-underline"
+                >
+                  <Phone size={17} /> Call {alert.callNumber}
+                </a>
+              </div>
+            )}
+
+          <Button
+            variant="outline"
+            fullWidth
+            onClick={() => {
+              setFoundOpen(false);
+              const chatId = startChatWith(
+                `${alert.ownerName} (${alert.petName}’s owner)`,
+                `owner_${alert.petName.toLowerCase()}`,
+                alert.photos[0],
+                `Lost Alert · ${alert.petName}`
+              );
+              navigate(`/inbox/${chatId}`);
+            }}
+          >
+            Message in PawGram
+          </Button>
+
+          {alert.status !== 'reunited' && (
+            <Button
+              variant="teal"
+              fullWidth
+              onClick={() => {
+                updateAlertStatus(alert.id, 'reunited');
+                setFoundOpen(false);
+                showToast(
+                  `${alert.petName} marked as Reunited! Thank you!`,
+                  'success'
+                );
+              }}
+            >
+              Confirm &amp; mark reunited
+            </Button>
+          )}
+        </div>
+      </BottomSheet>
     </div>
   );
 }
+

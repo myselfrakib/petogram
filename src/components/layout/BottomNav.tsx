@@ -45,3 +45,4 @@ export function BottomNav() {
     </nav>
   );
 }
+

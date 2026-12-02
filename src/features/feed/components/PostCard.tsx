@@ -406,3 +406,4 @@ export function PostCard({ post }: { post: PostItem }) {
     </>
   );
 }
+

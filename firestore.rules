@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function mine() { return signedIn() && resource.data.ownerId == request.auth.uid; }
+    function creating() { return signedIn() && request.resource.data.ownerId == request.auth.uid; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+
+      match /private/{doc} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+      match /feed/{postId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+      }
+      match /notifications/{id} {
+        allow read, update: if signedIn() && request.auth.uid == uid;
+      }
+      match /blocks/{id} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /pets/{petId} {
+      allow read: if signedIn();
+      allow create: if creating();
+      allow update: if mine() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['counts']);
+      allow delete: if mine();
+    }
+
+    match /posts/{id} {
+      allow read: if signedIn();
+      allow create: if creating()
+        && request.resource.data.likeCount == 0
+        && request.resource.data.commentCount == 0
+        && get(/databases/$(db)/documents/pets/$(request.resource.data.petId)).data.ownerId == request.auth.uid;
+      allow update: if mine() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caption', 'tags', 'commentsOff']);
+      allow delete: if mine() || isAdmin();
+
+      match /likes/{petId} {
+        allow read: if signedIn();
+        allow write: if signedIn();
+      }
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn();
+        allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || get(/databases/$(db)/documents/posts/$(id)).data.ownerId == request.auth.uid);
+      }
+    }
+
+    match /lostAlerts/{id} {
+      allow read: if signedIn();
+      allow create: if creating() && request.resource.data.radiusKm in [1, 2, 5, 10, 25];
+      allow update: if mine() && request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if mine() || isAdmin();
+
+      match /sightings/{sightingId} {
+        allow create: if signedIn();
+        allow read: if signedIn() && (
+          resource.data.by == request.auth.uid ||
+          get(/databases/$(db)/documents/lostAlerts/$(id)).data.ownerId == request.auth.uid
+        );
+      }
+    }
+
+    match /reports/{id} {
+      allow create: if signedIn();
+      allow read, update: if isAdmin();
+    }
+  }
+}

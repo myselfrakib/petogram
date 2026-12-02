@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Pause, Play, Send, X } from 'lucide-react';
+import { Avatar, Input } from '../../../components/ui';
+import { useAppStore } from '../../../store/useAppStore';
+
+export function StoryViewerScreen() {
+  const { petId } = useParams();
+  const navigate = useNavigate();
+  const stories = useAppStore((s) => s.stories);
+  const markStoryViewed = useAppStore((s) => s.markStoryViewed);
+  const showToast = useAppStore((s) => s.showToast);
+
+  const initialIdx = Math.max(
+    0,
+    stories.findIndex((s) => s.petId === petId)
+  );
+  const [idx, setIdx] = useState(initialIdx);
+  const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [reply, setReply] = useState('');
+
+  const story = stories[idx];
+
+  useEffect(() => {
+    if (story) {
+      markStoryViewed(story.id);
+    }
+    setProgress(0);
+  }, [idx, story, markStoryViewed]);
+
+  useEffect(() => {
+    if (paused || !story) return;
+    const timer = setInterval(() => {
+      setProgress((p) => {
+        if (p >= 100) {
+          if (idx < stories.length - 1) {
+            setIdx((i) => i + 1);
+          } else {
+            navigate(-1);
+          }
+          return 0;
+        }
+        return p + 2;
+      });
+    }, 100);
+    return () => clearInterval(timer);
+  }, [paused, idx, stories.length, navigate, story]);
+
+  if (!story) {
+    return (
+      <div className="min-h-screen bg-[#14110F] text-white flex flex-col items-center justify-center p-6">
+        <p>Story expired or unavailable.</p>
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="mt-4 px-5 py-2.5 rounded-full bg-[var(--primary)] text-[#221C18] font-semibold"
+        >
+          Back home
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#14110F] text-white flex flex-col relative select-none">
+      {/* Progress bars */}
+      <div className="flex gap-1.5 px-3 pt-3 z-20">
+        {stories.map((st, i) => (
+          <div
+            key={st.id}
+            className="h-1 flex-1 rounded-full bg-white/30 overflow-hidden"
+          >
+            <div
+              className="h-full bg-white transition-all duration-100"
+              style={{
+                width:
+                  i < idx ? '100%' : i === idx ? `${progress}%` : '0%',
+              }}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 z-20">
+        <div className="flex items-center gap-2.5">
+          <Avatar src={story.avatar} alt={story.petName} size={36} />
+          <div>
+            <div className="font-semibold text-[14px]">{story.petHandle}</div>
+            <div className="text-[11px] text-white/70">
+              {story.createdAt} · {story.expiresAt}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={paused ? 'Resume story' : 'Pause story'}
+            onClick={() => setPaused((p) => !p)}
+            className="w-10 h-10 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
+          >
+            {paused ? <Play size={18} /> : <Pause size={18} />}
+          </button>
+          <button
+            type="button"
+            aria-label="Close story"
+            onClick={() => navigate(-1)}
+            className="w-10 h-10 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
+          >
+            <X size={20} />
+          </button>
+        </div>
+      </div>
+
+      {/* Story media */}
+      <div
+        className="flex-1 relative flex items-center justify-center overflow-hidden mx-2 rounded-[20px]"
+        style={{ backgroundColor: story.bgColor }}
+      >
+        <img
+          src={story.mediaUrl}
+          alt={story.caption}
+          className="w-full h-full object-cover"
+        />
+        <div
+          onClick={() => idx > 0 && setIdx(idx - 1)}
+          className="absolute inset-y-0 left-0 w-1/3 cursor-pointer"
+        />
+        <div
+          onClick={() =>
+            idx < stories.length - 1 ? setIdx(idx + 1) : navigate(-1)
+          }
+          className="absolute inset-y-0 right-0 w-1/3 cursor-pointer"
+        />
+        <div className="absolute bottom-4 inset-x-4 bg-black/50 backdrop-blur-sm rounded-[14px] px-4 py-2.5 text-[14px]">
+          {story.caption}
+        </div>
+      </div>
+
+      {/* Reply bar */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!reply.trim()) return;
+          showToast(`Replied to ${story.petHandle}`, 'success');
+          setReply('');
+        }}
+        className="p-4 flex items-center gap-2"
+      >
+        <div className="flex-1">
+          <Input
+            placeholder={`Reply to ${story.petName}...`}
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            className="bg-white/15 border-white/20 text-white placeholder:text-white/60"
+          />
+        </div>
+        <button
+          type="submit"
+          aria-label="Send reply"
+          className="w-12 h-12 rounded-full bg-[var(--primary)] text-[#221C18] flex items-center justify-center cursor-pointer"
+        >
+          <Send size={18} />
+        </button>
+      </form>
+    </div>
+  );
+}

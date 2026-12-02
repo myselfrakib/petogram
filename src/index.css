@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #FFF9F3;
+  --surface: #FFFFFF;
+  --surface-subtle: #F3E8DE;
+  --border: #EFE4DA;
+  --border-strong: #E4D6CA;
+  --text: #221C18;
+  --muted: #6E625A;
+  --primary: #F26B2C;
+  --primary-text: #A84310;
+  --teal: #167D74;
+  --alert: #D92D3A;
+  --success: #238A4E;
+}
+
+.dark {
+  --bg: #14110F;
+  --surface: #1F1B18;
+  --surface-subtle: #2B2521;
+  --border: #322B26;
+  --border-strong: #3E352F;
+  --text: #F6EFE8;
+  --muted: #A99C91;
+  --primary: #FF8247;
+  --primary-text: #FF8247;
+  --teal: #3DB8AB;
+  --alert: #FF5A66;
+  --success: #46C079;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  overscroll-behavior-y: contain;
+}
+
+.font-heading {
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+}
+
+/* Custom scrollbar hiding for horizontal stories/chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Pulsing circle animation for live lost pet alerts */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+/* Leaflet map container overrides */
+.leaflet-container {
+  font-family: 'Inter', system-ui, sans-serif;
+  z-index: 1;
+}

@@ -60,9 +60,11 @@ interface AppState {
   dismissToast: (id: string) => void;
 
   isAuthenticated: boolean;
+  authReady: boolean;
+  setAuthReady: (ready: boolean) => void;
   loginDemo: () => void;
   logout: () => void;
-  setFirebaseUser: (user: { uid: string; name?: string | null; phone?: string | null; photo?: string | null }) => void;
+  setFirebaseUser: (user: { uid: string; name?: string | null; phone?: string | null; photo?: string | null; isAdmin?: boolean }) => void;
   mergeRemotePosts: (remote: PostItem[]) => void;
   mergeRemoteLostAlerts: (remote: LostAlert[]) => void;
   mergeRemoteFoundReports: (remote: FoundReport[]) => void;
@@ -165,9 +167,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   dismissToast: (id) =>
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
-  isAuthenticated: true,
+  isAuthenticated: false,
+  authReady: false,
+  setAuthReady: (authReady) => set({ authReady }),
   loginDemo: () => set({ isAuthenticated: true }),
-  logout: () => set({ isAuthenticated: false }),
+  logout: () =>
+    set((s) => ({
+      isAuthenticated: false,
+      owner: { ...s.owner, isAdmin: false },
+    })),
   setFirebaseUser: (user) =>
     set((s) => ({
       isAuthenticated: true,
@@ -177,6 +185,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         name: user.name || s.owner.name,
         phone: user.phone || s.owner.phone,
         photo: user.photo || s.owner.photo,
+        isAdmin: Boolean(user.isAdmin),
       },
     })),
   mergeRemotePosts: (remote) =>

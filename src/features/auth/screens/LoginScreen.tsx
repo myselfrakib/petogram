@@ -15,7 +15,6 @@ import { useAppStore } from '../../../store/useAppStore';
 
 export function LoginScreen() {
   const navigate = useNavigate();
-  const loginDemo = useAppStore((s) => s.loginDemo);
   const showToast = useAppStore((s) => s.showToast);
 
   const [mode, setMode] = useState<'phone' | 'otp' | 'email'>('phone');
@@ -178,16 +177,6 @@ export function LoginScreen() {
           >
             Use email
           </Button>
-          <Button
-            variant="ghost"
-            fullWidth
-            onClick={() => {
-              loginDemo();
-              navigate('/');
-            }}
-          >
-            Browse as guest
-          </Button>
         </>
       )}
 
@@ -279,9 +268,18 @@ export function LoginScreen() {
         </>
       )}
 
-      <p className="mt-auto text-center text-[12px] text-[var(--muted)]">
-        By continuing you accept the Terms and Privacy Policy.
-      </p>
+      <div className="mt-auto pt-2 flex items-end justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => navigate('/adminlogin')}
+          className="min-h-[44px] text-[12px] font-semibold text-[var(--muted)] hover:text-[var(--text)] cursor-pointer shrink-0"
+        >
+          Admin login
+        </button>
+        <p className="text-right text-[12px] text-[var(--muted)]">
+          By continuing you accept the Terms and Privacy Policy.
+        </p>
+      </div>
     </div>
   );
 }

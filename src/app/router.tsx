@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
+import { Skeleton } from '../components/ui';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { OnboardingScreen } from '../features/auth/screens/OnboardingScreen';
 import { WelcomeScreen } from '../features/auth/screens/WelcomeScreen';
@@ -13,6 +14,7 @@ import { AlertDetailScreen } from '../features/lostfound/screens/AlertDetailScre
 import { FoundReportScreen } from '../features/lostfound/screens/FoundReportScreen';
 import { LostFoundScreen } from '../features/lostfound/screens/LostFoundScreen';
 import { ReportLostScreen } from '../features/lostfound/screens/ReportLostScreen';
+import { AdminLoginScreen } from '../features/moderation/screens/AdminLoginScreen';
 import { AdminScreen } from '../features/moderation/screens/AdminScreen';
 import { NotificationsScreen } from '../features/notifications/screens/NotificationsScreen';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
@@ -24,6 +26,47 @@ import { VetAiConsultScreen } from '../features/vet/screens/VetAiConsultScreen';
 import { VetBookScreen } from '../features/vet/screens/VetBookScreen';
 import { VetNearbyScreen } from '../features/vet/screens/VetNearbyScreen';
 import { VetScreen } from '../features/vet/screens/VetScreen';
+import { useAppStore } from '../store/useAppStore';
+
+function RequireAuth() {
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const authReady = useAppStore((s) => s.authReady);
+
+  if (!authReady) {
+    return (
+      <div className="p-4 flex flex-col gap-3">
+        <Skeleton className="h-[180px] w-full" />
+        <Skeleton className="h-[120px] w-full" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Outlet />;
+}
+
+function RequireAdmin() {
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const authReady = useAppStore((s) => s.authReady);
+  const isAdmin = useAppStore((s) => s.owner.isAdmin);
+
+  if (!authReady) {
+    return (
+      <div className="p-4 flex flex-col gap-3">
+        <Skeleton className="h-[160px] w-full" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || !isAdmin) {
+    return <Navigate to="/adminlogin" replace />;
+  }
+
+  return <Outlet />;
+}
 
 function TabsLayout() {
   return (
@@ -45,40 +88,51 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Entry & Auth */}
+        {/* Public Entry & Auth */}
         <Route element={<FullScreenLayout />}>
           <Route path="/welcome" element={<WelcomeScreen />} />
           <Route path="/login" element={<LoginScreen />} />
-          <Route path="/onboarding" element={<OnboardingScreen />} />
-
-          {/* Full-screen flows */}
-          <Route path="/create" element={<CreateScreen />} />
-          <Route path="/reels" element={<ReelsScreen />} />
-          <Route path="/stories/:petId" element={<StoryViewerScreen />} />
-          <Route path="/p/:postId" element={<PostDetailScreen />} />
-          <Route path="/lost/new" element={<ReportLostScreen />} />
-          <Route path="/lost/:alertId" element={<AlertDetailScreen />} />
-          <Route path="/found/new" element={<FoundReportScreen />} />
-          <Route path="/cart" element={<CartScreen />} />
-          <Route path="/vet/ai" element={<VetAiConsultScreen />} />
-          <Route path="/vet/nearby" element={<VetNearbyScreen />} />
-          <Route path="/vet/book/:vetId" element={<VetBookScreen />} />
-          <Route path="/inbox" element={<InboxScreen />} />
-          <Route path="/inbox/:chatId" element={<InboxScreen />} />
-          <Route path="/notifications" element={<NotificationsScreen />} />
-          <Route path="/settings" element={<SettingsScreen />} />
-          <Route path="/admin" element={<AdminScreen />} />
+          <Route path="/adminlogin" element={<AdminLoginScreen />} />
         </Route>
 
-        {/* Main 6-tab shell */}
-        <Route element={<TabsLayout />}>
-          <Route path="/" element={<HomeScreen />} />
-          <Route path="/explore" element={<ExploreScreen />} />
-          <Route path="/lost" element={<LostFoundScreen />} />
-          <Route path="/store" element={<StoreScreen />} />
-          <Route path="/vet" element={<VetScreen />} />
-          <Route path="/profile" element={<ProfileScreen />} />
-          <Route path="/pet/:petId" element={<ProfileScreen />} />
+        {/* Protected full-screen flows */}
+        <Route element={<RequireAuth />}>
+          <Route element={<FullScreenLayout />}>
+            <Route path="/onboarding" element={<OnboardingScreen />} />
+            <Route path="/create" element={<CreateScreen />} />
+            <Route path="/reels" element={<ReelsScreen />} />
+            <Route path="/stories/:petId" element={<StoryViewerScreen />} />
+            <Route path="/p/:postId" element={<PostDetailScreen />} />
+            <Route path="/lost/new" element={<ReportLostScreen />} />
+            <Route path="/lost/:alertId" element={<AlertDetailScreen />} />
+            <Route path="/found/new" element={<FoundReportScreen />} />
+            <Route path="/cart" element={<CartScreen />} />
+            <Route path="/vet/ai" element={<VetAiConsultScreen />} />
+            <Route path="/vet/nearby" element={<VetNearbyScreen />} />
+            <Route path="/vet/book/:vetId" element={<VetBookScreen />} />
+            <Route path="/inbox" element={<InboxScreen />} />
+            <Route path="/inbox/:chatId" element={<InboxScreen />} />
+            <Route path="/notifications" element={<NotificationsScreen />} />
+            <Route path="/settings" element={<SettingsScreen />} />
+          </Route>
+
+          {/* Main 6-tab shell */}
+          <Route element={<TabsLayout />}>
+            <Route path="/" element={<HomeScreen />} />
+            <Route path="/explore" element={<ExploreScreen />} />
+            <Route path="/lost" element={<LostFoundScreen />} />
+            <Route path="/store" element={<StoreScreen />} />
+            <Route path="/vet" element={<VetScreen />} />
+            <Route path="/profile" element={<ProfileScreen />} />
+            <Route path="/pet/:petId" element={<ProfileScreen />} />
+          </Route>
+        </Route>
+
+        {/* Protected Admin Dashboard */}
+        <Route element={<RequireAdmin />}>
+          <Route element={<FullScreenLayout />}>
+            <Route path="/admin" element={<AdminScreen />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -86,4 +140,3 @@ export function AppRouter() {
     </BrowserRouter>
   );
 }
-

@@ -1,6 +1,8 @@
 import { ArrowLeft, Moon, Shield, Sun, Trash2, WifiOff } from 'lucide-react';
+import { signOut } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
 import { Button, IconButton } from '../../../components/ui';
+import { auth } from '../../../lib/firebase';
 import { useAppStore } from '../../../store/useAppStore';
 
 export function SettingsScreen() {
@@ -116,7 +118,12 @@ export function SettingsScreen() {
         <Button
           variant="outline"
           fullWidth
-          onClick={() => {
+          onClick={async () => {
+            try {
+              await signOut(auth);
+            } catch {
+              // ignore if not signed in via Firebase
+            }
             logout();
             navigate('/login');
           }}

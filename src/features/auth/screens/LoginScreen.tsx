@@ -1,6 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  createUserWithEmailAndPassword,
+  RecaptchaVerifier,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPhoneNumber,
+  signInWithPopup,
+  type ConfirmationResult,
+} from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
 import { Button, Input } from '../../../components/ui';
+import { auth, googleProvider } from '../../../lib/firebase';
 import { useAppStore } from '../../../store/useAppStore';
 
 export function LoginScreen() {
@@ -10,10 +20,15 @@ export function LoginScreen() {
 
   const [mode, setMode] = useState<'phone' | 'otp' | 'email'>('phone');
   const [phone, setPhone] = useState('+91 98300 12345');
-  const [otp, setOtp] = useState('123456');
+  const [otp, setOtp] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [timer, setTimer] = useState(30);
+
+  const confirmRef = useRef<ConfirmationResult | null>(null);
+  const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
 
   useEffect(() => {
     if (mode !== 'otp' || timer <= 0) return;
@@ -21,14 +36,102 @@ export function LoginScreen() {
     return () => clearInterval(id);
   }, [mode, timer]);
 
-  const handleCompleteAuth = () => {
-    loginDemo();
-    showToast('Signed in to Petogram!', 'success');
-    navigate('/');
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      showToast('Signed in with Google!', 'success');
+      navigate('/');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Google sign-in failed';
+      showToast(msg, 'alert');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    setLoading(true);
+    try {
+      if (!recaptchaRef.current) {
+        recaptchaRef.current = new RecaptchaVerifier(
+          auth,
+          'recaptcha-container',
+          { size: 'invisible' }
+        );
+      }
+      const formatted = phone.replace(/\s+/g, '');
+      confirmRef.current = await signInWithPhoneNumber(
+        auth,
+        formatted,
+        recaptchaRef.current
+      );
+      setTimer(30);
+      setMode('otp');
+      showToast('OTP sent!', 'success');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not send OTP';
+      showToast(msg, 'alert');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!confirmRef.current) return;
+    setLoading(true);
+    try {
+      await confirmRef.current.confirm(otp.trim());
+      showToast('Phone verified! Welcome to Petogram.', 'success');
+      navigate('/');
+    } catch {
+      showToast('Invalid OTP code', 'alert');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEmailAuth = async () => {
+    if (!email.trim() || !password) return;
+    setLoading(true);
+    try {
+      if (isSignUp) {
+        await createUserWithEmailAndPassword(auth, email.trim(), password);
+        showToast('Account created!', 'success');
+        navigate('/onboarding');
+      } else {
+        await signInWithEmailAndPassword(auth, email.trim(), password);
+        showToast('Signed in to Petogram!', 'success');
+        navigate('/');
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Email authentication failed';
+      showToast(msg, 'alert');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      showToast('Enter your email above first', 'alert');
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      showToast('Password reset email sent!', 'success');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not send reset email';
+      showToast(msg, 'alert');
+    }
   };
 
   return (
     <div className="min-h-screen flex flex-col gap-3.5 p-6 bg-[var(--bg)]">
+      <div id="recaptcha-container" />
+
       <div className="h-[220px] rounded-[24px] bg-[#E9C9A8] flex items-center justify-center">
         <svg
           width="110"
@@ -57,19 +160,14 @@ export function LoginScreen() {
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+91"
           />
-          <Button
-            fullWidth
-            onClick={() => {
-              setTimer(30);
-              setMode('otp');
-            }}
-          >
-            Send OTP
+          <Button fullWidth disabled={loading} onClick={handleSendOtp}>
+            {loading ? 'Sending...' : 'Send OTP'}
           </Button>
           <Button
             variant="outline"
             fullWidth
-            onClick={handleCompleteAuth}
+            disabled={loading}
+            onClick={handleGoogleSignIn}
           >
             Continue with Google
           </Button>
@@ -79,6 +177,16 @@ export function LoginScreen() {
             onClick={() => setMode('email')}
           >
             Use email
+          </Button>
+          <Button
+            variant="ghost"
+            fullWidth
+            onClick={() => {
+              loginDemo();
+              navigate('/');
+            }}
+          >
+            Browse as guest
           </Button>
         </>
       )}
@@ -90,18 +198,20 @@ export function LoginScreen() {
             value={otp}
             onChange={(e) => setOtp(e.target.value)}
             maxLength={6}
+            placeholder="123456"
           />
-          <Button fullWidth onClick={handleCompleteAuth}>
-            Verify &amp; continue
+          <Button
+            fullWidth
+            disabled={loading || otp.trim().length < 6}
+            onClick={handleVerifyOtp}
+          >
+            {loading ? 'Verifying...' : 'Verify & continue'}
           </Button>
           <div className="flex justify-between items-center text-[13px]">
             <button
               type="button"
-              disabled={timer > 0}
-              onClick={() => {
-                setTimer(30);
-                showToast('OTP resent');
-              }}
+              disabled={timer > 0 || loading}
+              onClick={handleSendOtp}
               className="min-h-[44px] font-semibold text-[var(--primary-text)] disabled:opacity-50 cursor-pointer"
             >
               {timer > 0 ? `Resend in ${timer}s` : 'Resend OTP'}
@@ -140,25 +250,32 @@ export function LoginScreen() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
           />
-          <Button fullWidth onClick={handleCompleteAuth}>
-            Sign in
+          <Button fullWidth disabled={loading} onClick={handleEmailAuth}>
+            {loading
+              ? 'Please wait...'
+              : isSignUp
+              ? 'Create account'
+              : 'Sign in'}
           </Button>
           <div className="flex justify-between">
             <button
               type="button"
-              onClick={() => showToast('Password reset link sent to your email')}
+              onClick={() => setIsSignUp((s) => !s)}
+              className="min-h-[44px] text-[13px] font-semibold text-[var(--primary-text)] cursor-pointer"
+            >
+              {isSignUp ? 'Already have an account?' : 'Create new account'}
+            </button>
+            <button
+              type="button"
+              onClick={handleForgotPassword}
               className="min-h-[44px] text-[13px] font-semibold text-[var(--muted)] cursor-pointer"
             >
               Forgot password?
             </button>
-            <button
-              type="button"
-              onClick={() => setMode('phone')}
-              className="min-h-[44px] text-[13px] font-semibold text-[var(--primary-text)] cursor-pointer"
-            >
-              Use phone OTP
-            </button>
           </div>
+          <Button variant="ghost" fullWidth onClick={() => setMode('phone')}>
+            Back to phone / Google
+          </Button>
         </>
       )}
 
@@ -168,4 +285,3 @@ export function LoginScreen() {
     </div>
   );
 }
-

@@ -1,5 +1,14 @@
 import { create } from 'zustand';
 import {
+  saveFoundReportToFirestore,
+  saveLostAlertToFirestore,
+  saveOwnerToFirestore,
+  savePetToFirestore,
+  savePostToFirestore,
+  saveReportToFirestore,
+  updateLostAlertInFirestore,
+} from '../lib/firebaseSync';
+import {
   INITIAL_BOOKINGS,
   INITIAL_CHATS,
   INITIAL_FOUND_REPORTS,
@@ -53,6 +62,10 @@ interface AppState {
   isAuthenticated: boolean;
   loginDemo: () => void;
   logout: () => void;
+  setFirebaseUser: (user: { uid: string; name?: string | null; phone?: string | null; photo?: string | null }) => void;
+  mergeRemotePosts: (remote: PostItem[]) => void;
+  mergeRemoteLostAlerts: (remote: LostAlert[]) => void;
+  mergeRemoteFoundReports: (remote: FoundReport[]) => void;
 
   owner: OwnerProfile;
   updateOwner: (patch: Partial<OwnerProfile>) => void;
@@ -155,18 +168,60 @@ export const useAppStore = create<AppState>((set, get) => ({
   isAuthenticated: true,
   loginDemo: () => set({ isAuthenticated: true }),
   logout: () => set({ isAuthenticated: false }),
+  setFirebaseUser: (user) =>
+    set((s) => ({
+      isAuthenticated: true,
+      owner: {
+        ...s.owner,
+        uid: user.uid,
+        name: user.name || s.owner.name,
+        phone: user.phone || s.owner.phone,
+        photo: user.photo || s.owner.photo,
+      },
+    })),
+  mergeRemotePosts: (remote) =>
+    set((s) => {
+      const remoteIds = new Set(remote.map((r) => r.id));
+      const localOnly = s.posts.filter((p) => !remoteIds.has(p.id));
+      return { posts: [...remote, ...localOnly] };
+    }),
+  mergeRemoteLostAlerts: (remote) =>
+    set((s) => {
+      const remoteIds = new Set(remote.map((r) => r.id));
+      const localOnly = s.lostAlerts.filter((a) => !remoteIds.has(a.id));
+      return { lostAlerts: [...remote, ...localOnly] };
+    }),
+  mergeRemoteFoundReports: (remote) =>
+    set((s) => {
+      const remoteIds = new Set(remote.map((r) => r.id));
+      const localOnly = s.foundReports.filter((f) => !remoteIds.has(f.id));
+      return { foundReports: [...remote, ...localOnly] };
+    }),
 
   owner: INITIAL_OWNER,
-  updateOwner: (patch) => set((s) => ({ owner: { ...s.owner, ...patch } })),
+  updateOwner: (patch) =>
+    set((s) => {
+      const nextOwner = { ...s.owner, ...patch };
+      void saveOwnerToFirestore(nextOwner);
+      return { owner: nextOwner };
+    }),
 
   pets: INITIAL_PETS,
   activePetId: INITIAL_PETS[0].id,
   setActivePet: (activePetId) => set({ activePetId }),
-  addPet: (pet) => set((s) => ({ pets: [...s.pets, pet], activePetId: pet.id })),
+  addPet: (pet) => {
+    void savePetToFirestore(pet);
+    set((s) => ({ pets: [...s.pets, pet], activePetId: pet.id }));
+  },
   updatePet: (petId, patch) =>
-    set((s) => ({
-      pets: s.pets.map((p) => (p.id === petId ? { ...p, ...patch } : p)),
-    })),
+    set((s) => {
+      const updated = s.pets.map((p) =>
+        p.id === petId ? { ...p, ...patch } : p
+      );
+      const target = updated.find((p) => p.id === petId);
+      if (target) void savePetToFirestore(target);
+      return { pets: updated };
+    }),
 
   posts: INITIAL_POSTS,
   followedHandles: ['bruno_the_lab', 'simba_golden', 'kiwi_budgie'],
@@ -229,13 +284,15 @@ export const useAppStore = create<AppState>((set, get) => ({
       };
     }),
 
-  addPost: (post) =>
+  addPost: (post) => {
+    void savePostToFirestore(post);
     set((s) => ({
       posts: [post, ...s.posts],
       pets: s.pets.map((pet) =>
         pet.id === post.petId ? { ...pet, postsCount: pet.postsCount + 1 } : pet
       ),
-    })),
+    }));
+  },
 
   deletePost: (postId) =>
     set((s) => ({
@@ -282,20 +339,29 @@ export const useAppStore = create<AppState>((set, get) => ({
   foundReports: INITIAL_FOUND_REPORTS,
   dismissedBannerAlertId: null,
   dismissBanner: (alertId) => set({ dismissedBannerAlertId: alertId }),
-  addLostAlert: (alert) =>
-    set((s) => ({ lostAlerts: [alert, ...s.lostAlerts] })),
+  addLostAlert: (alert) => {
+    void saveLostAlertToFirestore(alert);
+    set((s) => ({ lostAlerts: [alert, ...s.lostAlerts] }));
+  },
   addSighting: (alertId, sighting) =>
-    set((s) => ({
-      lostAlerts: s.lostAlerts.map((a) =>
+    set((s) => {
+      const next = s.lostAlerts.map((a) =>
         a.id === alertId ? { ...a, sightings: [sighting, ...a.sightings] } : a
-      ),
-    })),
-  updateAlertStatus: (alertId, status) =>
+      );
+      const target = next.find((a) => a.id === alertId);
+      if (target) {
+        void updateLostAlertInFirestore(alertId, { sightings: target.sightings });
+      }
+      return { lostAlerts: next };
+    }),
+  updateAlertStatus: (alertId, status) => {
+    void updateLostAlertInFirestore(alertId, { status });
     set((s) => ({
       lostAlerts: s.lostAlerts.map((a) =>
         a.id === alertId ? { ...a, status } : a
       ),
-    })),
+    }));
+  },
   widenAlertRadius: (alertId) =>
     set((s) => {
       const steps: (1 | 2 | 5 | 10 | 25)[] = [1, 2, 5, 10, 25];
@@ -304,12 +370,15 @@ export const useAppStore = create<AppState>((set, get) => ({
           if (a.id !== alertId) return a;
           const idx = steps.indexOf(a.radiusKm);
           const next = steps[Math.min(steps.length - 1, idx + 1)];
+          void updateLostAlertInFirestore(alertId, { radiusKm: next });
           return { ...a, radiusKm: next };
         }),
       };
     }),
-  addFoundReport: (report) =>
-    set((s) => ({ foundReports: [report, ...s.foundReports] })),
+  addFoundReport: (report) => {
+    void saveFoundReportToFirestore(report);
+    set((s) => ({ foundReports: [report, ...s.foundReports] }));
+  },
 
   products: INITIAL_PRODUCTS,
   cart: [{ product: INITIAL_PRODUCTS[0], qty: 1 }],
@@ -435,17 +504,16 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   reports: INITIAL_REPORTS,
   addReport: (report) =>
-    set((s) => ({
-      reports: [
-        {
-          ...report,
-          id: `rep_${Date.now()}`,
-          createdAt: 'Just now',
-          status: 'pending',
-        },
-        ...s.reports,
-      ],
-    })),
+    set((s) => {
+      const item: ModerationReport = {
+        ...report,
+        id: `rep_${Date.now()}`,
+        createdAt: 'Just now',
+        status: 'pending',
+      };
+      void saveReportToFirestore(item);
+      return { reports: [item, ...s.reports] };
+    }),
   resolveReport: (id) =>
     set((s) => ({
       reports: s.reports.map((r) =>

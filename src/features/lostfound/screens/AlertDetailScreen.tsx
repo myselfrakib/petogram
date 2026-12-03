@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Copy, Download, Flag, MessageCircle, Phone, Share2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Download, Flag, MessageCircle, Phone, Share2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   BottomSheet,
@@ -25,6 +25,7 @@ export function AlertDetailScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const alert = lostAlerts.find((a) => a.id === alertId);
+  const [photoIdx, setPhotoIdx] = useState(0);
   const [sightingOpen, setSightingOpen] = useState(false);
   const [foundOpen, setFoundOpen] = useState(false);
   const [sightingLoc, setSightingLoc] = useState('');
@@ -72,16 +73,53 @@ export function AlertDetailScreen() {
 
   return (
     <div className="flex flex-col pb-6">
-      {/* Hero image */}
+      {/* Hero image carousel */}
       <div
         style={{ backgroundColor: alert.accentBg }}
         className="relative h-[280px] w-full overflow-hidden"
       >
         <img
-          src={alert.photos[0]}
-          alt={alert.petName}
+          src={alert.photos[photoIdx] || alert.photos[0]}
+          alt={`${alert.petName} photo ${photoIdx + 1}`}
           className="w-full h-full object-cover"
         />
+        {alert.photos.length > 1 && (
+          <>
+            {photoIdx > 0 && (
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={() => setPhotoIdx((i) => i - 1)}
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center cursor-pointer"
+              >
+                <ChevronLeft size={18} />
+              </button>
+            )}
+            {photoIdx < alert.photos.length - 1 && (
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={() => setPhotoIdx((i) => i + 1)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center cursor-pointer"
+              >
+                <ChevronRight size={18} />
+              </button>
+            )}
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+              {alert.photos.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`Photo ${idx + 1}`}
+                  onClick={() => setPhotoIdx(idx)}
+                  className={`h-1.5 rounded-full cursor-pointer transition-all ${
+                    idx === photoIdx ? 'w-4 bg-[var(--primary)]' : 'w-1.5 bg-white/75'
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        )}
         <div className="absolute top-4 inset-x-4 flex justify-between">
           <button
             type="button"

@@ -24,7 +24,7 @@ export function LostFoundScreen() {
 
   const handleTabClick = (nextTab: 'lost' | 'found' | 'reunited') => {
     setTab(nextTab);
-    setShowerType(nextTab === 'lost' ? 'happy' : 'sad');
+    setShowerType(nextTab === 'lost' ? 'sad' : 'happy');
     setBurstKey((k) => k + 1);
     if (showerTimerRef.current) window.clearTimeout(showerTimerRef.current);
     showerTimerRef.current = window.setTimeout(() => {

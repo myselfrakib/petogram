@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button, Chip, IconButton, Input } from '../../../components/ui';
-import { compressImage } from '../../../lib/media';
+import { compressImage, validateVideoDuration } from '../../../lib/media';
 import { useAppStore } from '../../../store/useAppStore';
 
 const PRESET_PHOTOS = [
@@ -26,11 +26,19 @@ const FILTERS = [
   { name: 'B&W', css: 'grayscale' },
 ];
 
+const MAX_MEDIA = 4;
+
+interface DraftMedia {
+  url: string;
+  mediaType: 'image' | 'video';
+}
+
 export function CreateScreen() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const initialType = params.get('type') === 'story' ? 'story' : null;
 
+  const owner = useAppStore((s) => s.owner);
   const pets = useAppStore((s) => s.pets);
   const activePetId = useAppStore((s) => s.activePetId);
   const addPost = useAppStore((s) => s.addPost);
@@ -38,8 +46,13 @@ export function CreateScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const [kind, setKind] = useState<'post' | 'reel' | 'story' | null>(initialType);
+  const [postAsPet, setPostAsPet] = useState(false);
   const [selectedPetId, setSelectedPetId] = useState(activePetId);
-  const [photos, setPhotos] = useState<string[]>([PRESET_PHOTOS[0]]);
+  const [isStray, setIsStray] = useState(false);
+  const [openForAdoption, setOpenForAdoption] = useState(false);
+  const [mediaItems, setMediaItems] = useState<DraftMedia[]>([
+    { url: PRESET_PHOTOS[0], mediaType: 'image' },
+  ]);
   const [previewIdx, setPreviewIdx] = useState(0);
   const [crop, setCrop] = useState<'1:1' | '4:5'>('4:5');
   const [filterIdx, setFilterIdx] = useState(0);
@@ -48,55 +61,78 @@ export function CreateScreen() {
   const [tagsInput, setTagsInput] = useState('#kolkatapets');
 
   const pet = pets.find((p) => p.id === selectedPetId) || pets[0];
-  const activePhotoUrl = photos[previewIdx] || photos[0] || PRESET_PHOTOS[0];
+  const activeMedia = mediaItems[previewIdx] || mediaItems[0];
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
     if (files.length === 0) return;
-    const maxItems = kind === 'post' ? 10 : 1;
-    const remaining = maxItems - photos.length;
-    if (kind === 'post' && remaining <= 0) {
-      showToast('Maximum 10 photos per post', 'alert');
+
+    const maxItems = kind === 'story' ? 1 : MAX_MEDIA;
+    const remaining = maxItems - mediaItems.length;
+    if (kind !== 'story' && remaining <= 0) {
+      showToast(`Maximum ${MAX_MEDIA} images or videos allowed`, 'alert');
       return;
     }
-    try {
-      const toProcess = kind === 'post' ? files.slice(0, remaining) : [files[0]];
-      const compressed = await Promise.all(
-        toProcess.map((file) => compressImage(file, 1600))
-      );
-      if (kind === 'post') {
-        setPhotos((prev) => {
-          const next = [...prev, ...compressed.map((c) => c.dataUrl)].slice(
-            0,
-            10
+
+    const toProcess = kind === 'story' ? [files[0]] : files.slice(0, remaining);
+    const added: DraftMedia[] = [];
+
+    for (const file of toProcess) {
+      if (file.type.startsWith('video/')) {
+        const res = await validateVideoDuration(file, 60);
+        if (!res.valid) {
+          showToast(
+            `${file.name} exceeds 60s video limit (${res.duration}s)`,
+            'alert'
           );
-          setPreviewIdx(next.length - 1);
-          return next;
-        });
+          continue;
+        }
+        added.push({ url: res.url, mediaType: 'video' });
       } else {
-        setPhotos([compressed[0].dataUrl]);
-        setPreviewIdx(0);
+        try {
+          const compressed = await compressImage(file, 1600);
+          added.push({ url: compressed.dataUrl, mediaType: 'image' });
+        } catch {
+          showToast(`Could not read ${file.name}`, 'alert');
+        }
       }
-      showToast(`Added ${compressed.length} photo(s)`);
-    } catch {
-      showToast('Could not read selected image', 'alert');
     }
+
+    if (added.length === 0) return;
+
+    if (kind === 'story') {
+      setMediaItems([added[0]]);
+      setPreviewIdx(0);
+    } else {
+      setMediaItems((prev) => {
+        const next = [...prev, ...added].slice(0, MAX_MEDIA);
+        setPreviewIdx(next.length - 1);
+        return next;
+      });
+    }
+    showToast(`Added ${added.length} item(s)`);
   };
 
   const handlePublish = () => {
-    if (!pet) return;
+    const authorId = postAsPet && pet ? pet.id : owner.uid;
+    const authorHandle = postAsPet && pet ? pet.handle : owner.username;
+    const authorName = postAsPet && pet ? pet.name : owner.name;
+    const authorAvatar = postAsPet && pet ? pet.avatar : owner.photo;
+    const authorSpecies = postAsPet && pet ? pet.species : 'Other';
+    const authorAccent = postAsPet && pet ? pet.accentBg : '#E9C9A8';
+
     if (kind === 'story') {
       addStory({
         id: `st_${Date.now()}`,
-        petId: pet.id,
-        petHandle: pet.handle,
-        petName: pet.name,
-        avatar: pet.avatar,
+        petId: authorId,
+        petHandle: authorHandle,
+        petName: authorName,
+        avatar: authorAvatar,
         ringColor: '#F26B2C',
-        bgColor: pet.accentBg,
-        mediaUrl: activePhotoUrl,
-        caption: caption || `${pet.name} shared a moment`,
+        bgColor: authorAccent,
+        mediaUrl: activeMedia.url,
+        caption: caption || `${authorName} shared a moment`,
         createdAt: 'Just now',
         expiresAt: '24h left',
       });
@@ -112,20 +148,23 @@ export function CreateScreen() {
 
     addPost({
       id: `post_${Date.now()}`,
-      petId: pet.id,
-      ownerId: pet.ownerId,
-      petHandle: pet.handle,
-      petName: pet.name,
-      petAvatar: pet.avatar,
-      species: pet.species,
+      petId: authorId,
+      ownerId: owner.uid,
+      petHandle: authorHandle,
+      petName: authorName,
+      petAvatar: authorAvatar,
+      species: authorSpecies,
       location,
       type: kind === 'reel' ? 'reel' : 'post',
-      media: photos.map((url) => ({
-        url,
-        alt: caption || `${pet.name} photo`,
-        bgColor: pet.accentBg,
+      media: mediaItems.map((m) => ({
+        url: m.url,
+        mediaType: m.mediaType,
+        alt: caption || `${authorName} post`,
+        bgColor: authorAccent,
       })),
-      caption: caption || `Another great day with ${pet.name}!`,
+      isStray,
+      openForAdoption,
+      caption: caption || `Shared by ${authorName}`,
       tags,
       likeCount: 0,
       commentCount: 0,
@@ -159,7 +198,7 @@ export function CreateScreen() {
             <ImageIcon size={26} className="text-[var(--primary-text)]" />
             <div className="font-heading font-extrabold text-[17px]">Post</div>
             <div className="text-[12px] text-[var(--muted)]">
-              Photos &amp; carousels
+              Up to 4 photos or videos
             </div>
           </button>
 
@@ -209,19 +248,28 @@ export function CreateScreen() {
               crop === '1:1' ? 'aspect-square' : 'aspect-[4/5]'
             }`}
           >
-            <img
-              src={activePhotoUrl}
-              alt="Preview"
-              className={`w-full h-full object-cover ${FILTERS[filterIdx].css}`}
-            />
+            {activeMedia.mediaType === 'video' ? (
+              <video
+                src={activeMedia.url}
+                controls
+                playsInline
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <img
+                src={activeMedia.url}
+                alt="Preview"
+                className={`w-full h-full object-cover ${FILTERS[filterIdx].css}`}
+              />
+            )}
           </div>
 
-          {/* Selected photos strip for multi-image carousel */}
-          {kind === 'post' && photos.length > 0 && (
+          {/* Selected media strip (up to 4 images or videos) */}
+          {kind !== 'story' && mediaItems.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-              {photos.map((url, idx) => (
+              {mediaItems.map((m, idx) => (
                 <div
-                  key={`${url.slice(0, 28)}_${idx}`}
+                  key={`${m.url.slice(0, 28)}_${idx}`}
                   className={`relative w-14 h-14 rounded-[12px] overflow-hidden border-2 shrink-0 ${
                     idx === previewIdx
                       ? 'border-[var(--primary)]'
@@ -233,18 +281,26 @@ export function CreateScreen() {
                     onClick={() => setPreviewIdx(idx)}
                     className="w-full h-full cursor-pointer"
                   >
-                    <img
-                      src={url}
-                      alt={`Selected ${idx + 1}`}
-                      className="w-full h-full object-cover"
-                    />
+                    {m.mediaType === 'video' ? (
+                      <div className="w-full h-full bg-[#221C18] text-white flex items-center justify-center">
+                        <Film size={18} />
+                      </div>
+                    ) : (
+                      <img
+                        src={m.url}
+                        alt={`Selected ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    )}
                   </button>
-                  {photos.length > 1 && (
+                  {mediaItems.length > 1 && (
                     <button
                       type="button"
-                      aria-label={`Remove photo ${idx + 1}`}
+                      aria-label={`Remove item ${idx + 1}`}
                       onClick={() => {
-                        setPhotos((prev) => prev.filter((_, i) => i !== idx));
+                        setMediaItems((prev) =>
+                          prev.filter((_, i) => i !== idx)
+                        );
                         setPreviewIdx(0);
                       }}
                       className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center cursor-pointer"
@@ -257,14 +313,17 @@ export function CreateScreen() {
             </div>
           )}
 
-          {/* Upload or pick preset */}
+          {/* Upload image/video or pick preset */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <label className="min-h-[44px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border-strong)] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0">
-              <Camera size={16} /> {kind === 'post' ? `Add photos (${photos.length}/10)` : 'Choose photo'}
+              <Camera size={16} />{' '}
+              {kind === 'story'
+                ? 'Choose media'
+                : `Add photo / video (${mediaItems.length}/${MAX_MEDIA})`}
               <input
                 type="file"
-                accept="image/*"
-                multiple={kind === 'post'}
+                accept="image/*,video/*"
+                multiple={kind !== 'story'}
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -274,17 +333,24 @@ export function CreateScreen() {
                 key={url}
                 type="button"
                 onClick={() => {
-                  if (kind === 'post' && !photos.includes(url) && photos.length < 10) {
-                    const next = [...photos, url];
-                    setPhotos(next);
+                  if (
+                    kind !== 'story' &&
+                    !mediaItems.some((m) => m.url === url) &&
+                    mediaItems.length < MAX_MEDIA
+                  ) {
+                    const next: DraftMedia[] = [
+                      ...mediaItems,
+                      { url, mediaType: 'image' },
+                    ];
+                    setMediaItems(next);
                     setPreviewIdx(next.length - 1);
                   } else {
-                    setPhotos([url]);
+                    setMediaItems([{ url, mediaType: 'image' }]);
                     setPreviewIdx(0);
                   }
                 }}
                 className={`w-11 h-11 rounded-[10px] overflow-hidden border-2 shrink-0 cursor-pointer ${
-                  activePhotoUrl === url
+                  activeMedia.url === url
                     ? 'border-[var(--primary)]'
                     : 'border-transparent'
                 }`}
@@ -317,21 +383,64 @@ export function CreateScreen() {
             ))}
           </div>
 
-          {/* Which pet */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[14px] font-semibold">Post as pet</label>
-            <select
-              value={selectedPetId}
-              onChange={(e) => setSelectedPetId(e.target.value)}
-              className="min-h-[48px] rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[14px]"
-            >
-              {pets.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} (@{p.handle})
-                </option>
-              ))}
-            </select>
+          {/* Optional: Post as a pet? */}
+          <div className="bg-[var(--surface)] rounded-[14px] p-3.5 border border-[var(--border)] flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[14px] font-semibold">
+                Post as a pet? (optional)
+              </span>
+              <div className="flex gap-2">
+                <Chip active={!postAsPet} onClick={() => setPostAsPet(false)}>
+                  No
+                </Chip>
+                <Chip active={postAsPet} onClick={() => setPostAsPet(true)}>
+                  Yes
+                </Chip>
+              </div>
+            </div>
+
+            {postAsPet && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-semibold text-[var(--muted)]">
+                  Select pet name
+                </label>
+                <select
+                  value={selectedPetId}
+                  onChange={(e) => setSelectedPetId(e.target.value)}
+                  className="min-h-[48px] rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[14px]"
+                >
+                  {pets.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} (@{p.handle})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
+
+          {/* Stray / Open for adoption */}
+          {kind !== 'story' && (
+            <div className="bg-[var(--surface)] rounded-[14px] p-3.5 border border-[var(--border)] flex flex-col gap-2">
+              <span className="text-[14px] font-semibold">
+                Animal status (optional)
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <Chip
+                  active={isStray}
+                  onClick={() => setIsStray((v) => !v)}
+                >
+                  Stray animal
+                </Chip>
+                <Chip
+                  active={openForAdoption}
+                  onClick={() => setOpenForAdoption((v) => !v)}
+                >
+                  Open for adoption
+                </Chip>
+              </div>
+            </div>
+          )}
 
           <Input
             label="Caption"
@@ -366,4 +475,3 @@ export function CreateScreen() {
     </div>
   );
 }
-

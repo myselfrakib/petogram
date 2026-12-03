@@ -135,12 +135,21 @@ export function PostCard({ post }: { post: PostItem }) {
                 style={{ backgroundColor: item.bgColor || '#E9C9A8' }}
                 className="w-full h-full shrink-0"
               >
-                <img
-                  src={item.url}
-                  alt={item.alt || post.caption}
-                  className="w-full h-full object-cover pointer-events-none"
-                  loading="lazy"
-                />
+                {item.mediaType === 'video' ? (
+                  <video
+                    src={item.url}
+                    controls
+                    playsInline
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <img
+                    src={item.url}
+                    alt={item.alt || post.caption}
+                    className="w-full h-full object-cover pointer-events-none"
+                    loading="lazy"
+                  />
+                )}
               </div>
             ))}
           </motion.div>
@@ -270,8 +279,22 @@ export function PostCard({ post }: { post: PostItem }) {
           </button>
         </div>
 
-        {/* Caption */}
+        {/* Caption & status badges */}
         <div className="px-3 pb-3.5 text-[14px]">
+          {(post.isStray || post.openForAdoption) && (
+            <div className="flex flex-wrap gap-1.5 mb-1.5">
+              {post.isStray && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--text)]">
+                  Stray animal
+                </span>
+              )}
+              {post.openForAdoption && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--success)]/15 text-[var(--success)]">
+                  Open for adoption
+                </span>
+              )}
+            </div>
+          )}
           <span className="font-semibold mr-1.5">{post.petHandle}</span>
           <span>{post.caption}</span>
           {post.tags.length > 0 && (

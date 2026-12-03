@@ -61,9 +61,12 @@ export interface PostItem {
   media: {
     url: string;
     alt: string;
+    mediaType?: 'image' | 'video';
     filter?: string;
     bgColor: string;
   }[];
+  isStray?: boolean;
+  openForAdoption?: boolean;
   caption: string;
   tags: string[];
   likeCount: number;

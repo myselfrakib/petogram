@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { HeartHandshake, List, MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Chip, ListStateGate } from '../../../components/ui';
 import { useAppStore } from '../../../store/useAppStore';
+import { CatShower } from '../components/CatShower';
 import { MapView } from '../components/MapView';
 
 export function LostFoundScreen() {
@@ -11,6 +12,25 @@ export function LostFoundScreen() {
   const foundReports = useAppStore((s) => s.foundReports);
 
   const [tab, setTab] = useState<'lost' | 'found' | 'reunited'>('lost');
+  const [showerType, setShowerType] = useState<'happy' | 'sad' | null>(null);
+  const [burstKey, setBurstKey] = useState(0);
+  const showerTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (showerTimerRef.current) window.clearTimeout(showerTimerRef.current);
+    };
+  }, []);
+
+  const handleTabClick = (nextTab: 'lost' | 'found' | 'reunited') => {
+    setTab(nextTab);
+    setShowerType(nextTab === 'lost' ? 'happy' : 'sad');
+    setBurstKey((k) => k + 1);
+    if (showerTimerRef.current) window.clearTimeout(showerTimerRef.current);
+    showerTimerRef.current = window.setTimeout(() => {
+      setShowerType(null);
+    }, 2700);
+  };
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [maxRadius, setMaxRadius] = useState<number>(10);
   const [speciesFilter, setSpeciesFilter] = useState<string>('All');
@@ -50,6 +70,7 @@ export function LostFoundScreen() {
 
   return (
     <div className="flex flex-col flex-1 pb-4">
+      <CatShower type={showerType} burstKey={burstKey} />
       <div className="flex items-center justify-between px-4 pt-4 pb-2">
         <h1 className="font-heading font-extrabold text-[24px]">
           Lost and Found
@@ -85,7 +106,7 @@ export function LostFoundScreen() {
           <button
             key={t.key}
             type="button"
-            onClick={() => setTab(t.key)}
+            onClick={() => handleTabClick(t.key)}
             className={`h-[44px] rounded-[20px] text-[14px] cursor-pointer transition-colors ${
               tab === t.key
                 ? 'bg-[var(--surface)] font-semibold shadow-xs'

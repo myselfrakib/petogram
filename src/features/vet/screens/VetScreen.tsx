@@ -25,17 +25,17 @@ export function VetScreen() {
       <button
         type="button"
         onClick={() => navigate('/vet/nearby')}
-        className="text-left p-5 rounded-[16px] bg-[var(--teal)] text-white flex items-start justify-between gap-3 cursor-pointer active:scale-[0.99] transition-transform"
+        className="text-left p-5 rounded-[16px] bg-[var(--surface)] border border-[var(--border)] flex items-start justify-between gap-3 cursor-pointer hover:border-[var(--teal)] active:scale-[0.99] transition-transform"
       >
         <div>
           <div className="font-heading font-extrabold text-[18px]">
             Vet shops near me
           </div>
-          <div className="text-[13px] text-white/90">
+          <div className="text-[13px] text-[var(--muted)]">
             Map, directions and clinic booking
           </div>
         </div>
-        <Stethoscope size={24} className="shrink-0 mt-0.5" />
+        <Stethoscope size={24} className="text-[var(--teal)] shrink-0 mt-0.5" />
       </button>
 
       <button

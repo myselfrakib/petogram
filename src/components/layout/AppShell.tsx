@@ -16,7 +16,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen w-full bg-[#EFE6DC] dark:bg-[#0B0908] flex justify-center">
-      <div className="w-full max-w-[430px] min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col shadow-xl relative">
+      <div className="w-full max-w-[430px] min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col shadow-xl relative overflow-x-hidden">
         <ToastHost />
         {isOffline && (
           <div className="bg-[#221C18] text-[#FFF9F3] px-4 py-2 text-[12px] flex items-center justify-between">

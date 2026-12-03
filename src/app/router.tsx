@@ -1,4 +1,14 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { Skeleton } from '../components/ui';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
@@ -84,59 +94,114 @@ function FullScreenLayout() {
   );
 }
 
+const TAB_ORDER = ['/', '/explore', '/lost', '/store', '/vet', '/profile'];
+
+const slideVariants = {
+  enter: (dir: number) => ({
+    x: dir >= 0 ? 48 : -48,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (dir: number) => ({
+    x: dir >= 0 ? -48 : 48,
+    opacity: 0,
+  }),
+};
+
+function AnimatedRoutes() {
+  const location = useLocation();
+  const navType = useNavigationType();
+  const prevPathRef = useRef(location.pathname);
+
+  const prevIdx = TAB_ORDER.indexOf(prevPathRef.current);
+  const nextIdx = TAB_ORDER.indexOf(location.pathname);
+
+  let direction = 1;
+  if (navType === 'POP') {
+    direction = -1;
+  } else if (prevIdx !== -1 && nextIdx !== -1) {
+    direction = nextIdx >= prevIdx ? 1 : -1;
+  }
+
+  useEffect(() => {
+    prevPathRef.current = location.pathname;
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  return (
+    <AnimatePresence mode="wait" initial={false} custom={direction}>
+      <motion.div
+        key={location.pathname}
+        custom={direction}
+        variants={slideVariants}
+        initial="enter"
+        animate="center"
+        exit="exit"
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full min-h-screen"
+      >
+        <Routes location={location}>
+          {/* Public Entry & Auth */}
+          <Route element={<FullScreenLayout />}>
+            <Route path="/welcome" element={<WelcomeScreen />} />
+            <Route path="/login" element={<LoginScreen />} />
+            <Route path="/adminlogin" element={<AdminLoginScreen />} />
+          </Route>
+
+          {/* Protected full-screen flows */}
+          <Route element={<RequireAuth />}>
+            <Route element={<FullScreenLayout />}>
+              <Route path="/onboarding" element={<OnboardingScreen />} />
+              <Route path="/create" element={<CreateScreen />} />
+              <Route path="/reels" element={<ReelsScreen />} />
+              <Route path="/stories/:petId" element={<StoryViewerScreen />} />
+              <Route path="/p/:postId" element={<PostDetailScreen />} />
+              <Route path="/lost/new" element={<ReportLostScreen />} />
+              <Route path="/lost/:alertId" element={<AlertDetailScreen />} />
+              <Route path="/found/new" element={<FoundReportScreen />} />
+              <Route path="/cart" element={<CartScreen />} />
+              <Route path="/vet/ai" element={<VetAiConsultScreen />} />
+              <Route path="/vet/nearby" element={<VetNearbyScreen />} />
+              <Route path="/vet/book/:vetId" element={<VetBookScreen />} />
+              <Route path="/inbox" element={<InboxScreen />} />
+              <Route path="/inbox/:chatId" element={<InboxScreen />} />
+              <Route path="/notifications" element={<NotificationsScreen />} />
+              <Route path="/settings" element={<SettingsScreen />} />
+            </Route>
+
+            {/* Main 6-tab shell */}
+            <Route element={<TabsLayout />}>
+              <Route path="/" element={<HomeScreen />} />
+              <Route path="/explore" element={<ExploreScreen />} />
+              <Route path="/lost" element={<LostFoundScreen />} />
+              <Route path="/store" element={<StoreScreen />} />
+              <Route path="/vet" element={<VetScreen />} />
+              <Route path="/profile" element={<ProfileScreen />} />
+              <Route path="/pet/:petId" element={<ProfileScreen />} />
+            </Route>
+          </Route>
+
+          {/* Protected Admin Dashboard */}
+          <Route element={<RequireAdmin />}>
+            <Route element={<FullScreenLayout />}>
+              <Route path="/admin" element={<AdminScreen />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Public Entry & Auth */}
-        <Route element={<FullScreenLayout />}>
-          <Route path="/welcome" element={<WelcomeScreen />} />
-          <Route path="/login" element={<LoginScreen />} />
-          <Route path="/adminlogin" element={<AdminLoginScreen />} />
-        </Route>
-
-        {/* Protected full-screen flows */}
-        <Route element={<RequireAuth />}>
-          <Route element={<FullScreenLayout />}>
-            <Route path="/onboarding" element={<OnboardingScreen />} />
-            <Route path="/create" element={<CreateScreen />} />
-            <Route path="/reels" element={<ReelsScreen />} />
-            <Route path="/stories/:petId" element={<StoryViewerScreen />} />
-            <Route path="/p/:postId" element={<PostDetailScreen />} />
-            <Route path="/lost/new" element={<ReportLostScreen />} />
-            <Route path="/lost/:alertId" element={<AlertDetailScreen />} />
-            <Route path="/found/new" element={<FoundReportScreen />} />
-            <Route path="/cart" element={<CartScreen />} />
-            <Route path="/vet/ai" element={<VetAiConsultScreen />} />
-            <Route path="/vet/nearby" element={<VetNearbyScreen />} />
-            <Route path="/vet/book/:vetId" element={<VetBookScreen />} />
-            <Route path="/inbox" element={<InboxScreen />} />
-            <Route path="/inbox/:chatId" element={<InboxScreen />} />
-            <Route path="/notifications" element={<NotificationsScreen />} />
-            <Route path="/settings" element={<SettingsScreen />} />
-          </Route>
-
-          {/* Main 6-tab shell */}
-          <Route element={<TabsLayout />}>
-            <Route path="/" element={<HomeScreen />} />
-            <Route path="/explore" element={<ExploreScreen />} />
-            <Route path="/lost" element={<LostFoundScreen />} />
-            <Route path="/store" element={<StoreScreen />} />
-            <Route path="/vet" element={<VetScreen />} />
-            <Route path="/profile" element={<ProfileScreen />} />
-            <Route path="/pet/:petId" element={<ProfileScreen />} />
-          </Route>
-        </Route>
-
-        {/* Protected Admin Dashboard */}
-        <Route element={<RequireAdmin />}>
-          <Route element={<FullScreenLayout />}>
-            <Route path="/admin" element={<AdminScreen />} />
-          </Route>
-        </Route>
-
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <AnimatedRoutes />
     </BrowserRouter>
   );
 }

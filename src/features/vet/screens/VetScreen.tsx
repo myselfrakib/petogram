@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileHeart, PhoneCall, Stethoscope, Video, Home as HomeIcon } from 'lucide-react';
+import { FileHeart, PhoneCall, Sparkles, Stethoscope, Video, Home as HomeIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BottomSheet, Button, Input } from '../../../components/ui';
 import { useAppStore } from '../../../store/useAppStore';
@@ -36,6 +36,22 @@ export function VetScreen() {
           </div>
         </div>
         <Stethoscope size={24} className="shrink-0 mt-0.5" />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => navigate('/vet/ai')}
+        className="text-left p-5 rounded-[16px] bg-[var(--surface)] border-2 border-[var(--teal)]/40 flex items-start justify-between gap-3 cursor-pointer hover:border-[var(--teal)]"
+      >
+        <div>
+          <div className="font-heading font-extrabold text-[18px]">
+            Consult with AI
+          </div>
+          <div className="text-[13px] text-[var(--muted)]">
+            24/7 symptom triage &amp; instant care guidance
+          </div>
+        </div>
+        <Sparkles size={22} className="text-[var(--teal)] shrink-0 mt-0.5" />
       </button>
 
       <button

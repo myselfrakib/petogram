@@ -20,6 +20,7 @@ import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
 import { CartScreen } from '../features/store/screens/CartScreen';
 import { StoreScreen } from '../features/store/screens/StoreScreen';
 import { StoryViewerScreen } from '../features/stories/screens/StoryViewerScreen';
+import { VetAiConsultScreen } from '../features/vet/screens/VetAiConsultScreen';
 import { VetBookScreen } from '../features/vet/screens/VetBookScreen';
 import { VetNearbyScreen } from '../features/vet/screens/VetNearbyScreen';
 import { VetScreen } from '../features/vet/screens/VetScreen';
@@ -59,6 +60,7 @@ export function AppRouter() {
           <Route path="/lost/:alertId" element={<AlertDetailScreen />} />
           <Route path="/found/new" element={<FoundReportScreen />} />
           <Route path="/cart" element={<CartScreen />} />
+          <Route path="/vet/ai" element={<VetAiConsultScreen />} />
           <Route path="/vet/nearby" element={<VetNearbyScreen />} />
           <Route path="/vet/book/:vetId" element={<VetBookScreen />} />
           <Route path="/inbox" element={<InboxScreen />} />

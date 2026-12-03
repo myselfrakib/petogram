@@ -7,6 +7,7 @@ import {
   Film,
   Image as ImageIcon,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { Button, Chip, IconButton, Input } from '../../../components/ui';
 import { compressImage } from '../../../lib/media';
@@ -38,7 +39,8 @@ export function CreateScreen() {
 
   const [kind, setKind] = useState<'post' | 'reel' | 'story' | null>(initialType);
   const [selectedPetId, setSelectedPetId] = useState(activePetId);
-  const [photoUrl, setPhotoUrl] = useState(PRESET_PHOTOS[0]);
+  const [photos, setPhotos] = useState<string[]>([PRESET_PHOTOS[0]]);
+  const [previewIdx, setPreviewIdx] = useState(0);
   const [crop, setCrop] = useState<'1:1' | '4:5'>('4:5');
   const [filterIdx, setFilterIdx] = useState(0);
   const [caption, setCaption] = useState('');
@@ -46,14 +48,37 @@ export function CreateScreen() {
   const [tagsInput, setTagsInput] = useState('#kolkatapets');
 
   const pet = pets.find((p) => p.id === selectedPetId) || pets[0];
+  const activePhotoUrl = photos[previewIdx] || photos[0] || PRESET_PHOTOS[0];
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    const maxItems = kind === 'post' ? 10 : 1;
+    const remaining = maxItems - photos.length;
+    if (kind === 'post' && remaining <= 0) {
+      showToast('Maximum 10 photos per post', 'alert');
+      return;
+    }
     try {
-      const compressed = await compressImage(file, 1600);
-      setPhotoUrl(compressed.dataUrl);
-      showToast(`Compressed to ${compressed.width}×${compressed.height}`);
+      const toProcess = kind === 'post' ? files.slice(0, remaining) : [files[0]];
+      const compressed = await Promise.all(
+        toProcess.map((file) => compressImage(file, 1600))
+      );
+      if (kind === 'post') {
+        setPhotos((prev) => {
+          const next = [...prev, ...compressed.map((c) => c.dataUrl)].slice(
+            0,
+            10
+          );
+          setPreviewIdx(next.length - 1);
+          return next;
+        });
+      } else {
+        setPhotos([compressed[0].dataUrl]);
+        setPreviewIdx(0);
+      }
+      showToast(`Added ${compressed.length} photo(s)`);
     } catch {
       showToast('Could not read selected image', 'alert');
     }
@@ -70,7 +95,7 @@ export function CreateScreen() {
         avatar: pet.avatar,
         ringColor: '#F26B2C',
         bgColor: pet.accentBg,
-        mediaUrl: photoUrl,
+        mediaUrl: activePhotoUrl,
         caption: caption || `${pet.name} shared a moment`,
         createdAt: 'Just now',
         expiresAt: '24h left',
@@ -95,13 +120,11 @@ export function CreateScreen() {
       species: pet.species,
       location,
       type: kind === 'reel' ? 'reel' : 'post',
-      media: [
-        {
-          url: photoUrl,
-          alt: caption || `${pet.name} photo`,
-          bgColor: pet.accentBg,
-        },
-      ],
+      media: photos.map((url) => ({
+        url,
+        alt: caption || `${pet.name} photo`,
+        bgColor: pet.accentBg,
+      })),
       caption: caption || `Another great day with ${pet.name}!`,
       tags,
       likeCount: 0,
@@ -187,19 +210,61 @@ export function CreateScreen() {
             }`}
           >
             <img
-              src={photoUrl}
+              src={activePhotoUrl}
               alt="Preview"
               className={`w-full h-full object-cover ${FILTERS[filterIdx].css}`}
             />
           </div>
 
+          {/* Selected photos strip for multi-image carousel */}
+          {kind === 'post' && photos.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {photos.map((url, idx) => (
+                <div
+                  key={`${url.slice(0, 28)}_${idx}`}
+                  className={`relative w-14 h-14 rounded-[12px] overflow-hidden border-2 shrink-0 ${
+                    idx === previewIdx
+                      ? 'border-[var(--primary)]'
+                      : 'border-[var(--border)]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setPreviewIdx(idx)}
+                    className="w-full h-full cursor-pointer"
+                  >
+                    <img
+                      src={url}
+                      alt={`Selected ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                  {photos.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`Remove photo ${idx + 1}`}
+                      onClick={() => {
+                        setPhotos((prev) => prev.filter((_, i) => i !== idx));
+                        setPreviewIdx(0);
+                      }}
+                      className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <X size={11} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Upload or pick preset */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <label className="min-h-[44px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border-strong)] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0">
-              <Camera size={16} /> Choose photo
+              <Camera size={16} /> {kind === 'post' ? `Add photos (${photos.length}/10)` : 'Choose photo'}
               <input
                 type="file"
                 accept="image/*"
+                multiple={kind === 'post'}
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -208,9 +273,18 @@ export function CreateScreen() {
               <button
                 key={url}
                 type="button"
-                onClick={() => setPhotoUrl(url)}
+                onClick={() => {
+                  if (kind === 'post' && !photos.includes(url) && photos.length < 10) {
+                    const next = [...photos, url];
+                    setPhotos(next);
+                    setPreviewIdx(next.length - 1);
+                  } else {
+                    setPhotos([url]);
+                    setPreviewIdx(0);
+                  }
+                }}
                 className={`w-11 h-11 rounded-[10px] overflow-hidden border-2 shrink-0 cursor-pointer ${
-                  photoUrl === url
+                  activePhotoUrl === url
                     ? 'border-[var(--primary)]'
                     : 'border-transparent'
                 }`}

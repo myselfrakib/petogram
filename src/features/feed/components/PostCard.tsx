@@ -31,6 +31,7 @@ export function PostCard({ post }: { post: PostItem }) {
   const showToast = useAppStore((s) => s.showToast);
 
   const [slideIdx, setSlideIdx] = useState(0);
+  const [dragStartX, setDragStartX] = useState<number | null>(null);
   const [pawBurst, setPawBurst] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -103,18 +104,46 @@ export function PostCard({ post }: { post: PostItem }) {
           </button>
         </div>
 
-        {/* Media Carousel */}
+        {/* Slidable Media Carousel */}
         <div
           onDoubleClick={handleDoubleTap}
+          onPointerDown={(e) => {
+            if (post.media.length > 1) setDragStartX(e.clientX);
+          }}
+          onPointerUp={(e) => {
+            if (dragStartX === null || post.media.length <= 1) return;
+            const delta = e.clientX - dragStartX;
+            setDragStartX(null);
+            if (delta < -40 && slideIdx < post.media.length - 1) {
+              setSlideIdx((i) => i + 1);
+            } else if (delta > 40 && slideIdx > 0) {
+              setSlideIdx((i) => i - 1);
+            }
+          }}
+          onPointerLeave={() => setDragStartX(null)}
           style={{ backgroundColor: post.media[slideIdx]?.bgColor || '#E9C9A8' }}
-          className="relative h-[330px] w-full select-none overflow-hidden"
+          className="relative h-[330px] w-full select-none overflow-hidden touch-pan-y cursor-grab active:cursor-grabbing"
         >
-          <img
-            src={post.media[slideIdx]?.url}
-            alt={post.media[slideIdx]?.alt || post.caption}
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
+          <motion.div
+            animate={{ x: `-${slideIdx * 100}%` }}
+            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+            className="flex h-full w-full"
+          >
+            {post.media.map((item, idx) => (
+              <div
+                key={`${item.url}_${idx}`}
+                style={{ backgroundColor: item.bgColor || '#E9C9A8' }}
+                className="w-full h-full shrink-0"
+              >
+                <img
+                  src={item.url}
+                  alt={item.alt || post.caption}
+                  className="w-full h-full object-cover pointer-events-none"
+                  loading="lazy"
+                />
+              </div>
+            ))}
+          </motion.div>
 
           {post.type === 'reel' && (
             <span className="absolute top-3 right-3 bg-black/60 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full">
@@ -124,6 +153,9 @@ export function PostCard({ post }: { post: PostItem }) {
 
           {post.media.length > 1 && (
             <>
+              <span className="absolute top-3 right-3 bg-black/60 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full">
+                {slideIdx + 1}/{post.media.length}
+              </span>
               {slideIdx > 0 && (
                 <button
                   type="button"
@@ -146,10 +178,13 @@ export function PostCard({ post }: { post: PostItem }) {
               )}
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
                 {post.media.map((_, idx) => (
-                  <span
+                  <button
                     key={idx}
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      idx === slideIdx ? 'bg-[var(--primary)] w-3' : 'bg-white/75'
+                    type="button"
+                    aria-label={`Slide ${idx + 1}`}
+                    onClick={() => setSlideIdx(idx)}
+                    className={`h-1.5 rounded-full cursor-pointer transition-all ${
+                      idx === slideIdx ? 'bg-[var(--primary)] w-3.5' : 'bg-white/75 w-1.5'
                     }`}
                   />
                 ))}

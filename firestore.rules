@@ -12,12 +12,20 @@ service cloud.firestore {
       );
     }
 
+    // Global admin override for all collections and subcollections
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+
     match /users/{uid} {
       allow read: if signedIn();
-      allow write: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && !('banned' in request.resource.data && request.resource.data.banned == true);
+      allow update: if signedIn() && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['banned']);
 
       match /private/{doc} {
-        allow read, write: if (signedIn() && request.auth.uid == uid) || isAdmin();
+        allow read, write: if signedIn() && request.auth.uid == uid;
       }
       match /feed/{postId} {
         allow read: if signedIn() && request.auth.uid == uid;
@@ -33,21 +41,20 @@ service cloud.firestore {
     match /usernames/{name} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow delete: if isAdmin();
     }
 
     match /pets/{petId} {
       allow read: if signedIn();
-      allow create: if creating() || isAdmin();
-      allow update: if (mine() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['counts'])) || isAdmin();
-      allow delete: if mine() || isAdmin();
+      allow create: if creating();
+      allow update: if mine() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['counts']);
+      allow delete: if mine();
     }
 
     match /posts/{id} {
       allow read: if signedIn();
-      allow create: if creating() || isAdmin();
-      allow update: if (mine() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caption', 'tags', 'commentsOff'])) || isAdmin();
-      allow delete: if mine() || isAdmin();
+      allow create: if creating();
+      allow update: if mine() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caption', 'tags', 'commentsOff']);
+      allow delete: if mine();
 
       match /likes/{petId} {
         allow read, write: if signedIn();
@@ -55,45 +62,46 @@ service cloud.firestore {
       match /comments/{commentId} {
         allow read: if signedIn();
         allow create: if signedIn();
-        allow delete: if isAdmin() || (signedIn() && (resource.data.ownerId == request.auth.uid || get(/databases/$(db)/documents/posts/$(id)).data.ownerId == request.auth.uid));
+        allow delete: if signedIn() && (
+          resource.data.ownerId == request.auth.uid ||
+          get(/databases/$(db)/documents/posts/$(id)).data.ownerId == request.auth.uid
+        );
       }
     }
 
     match /stories/{id} {
       allow read: if signedIn();
-      allow create, update, delete: if signedIn() && (request.resource.data.petId != null || isAdmin() || mine());
+      allow create: if signedIn() && request.resource.data.petId != null;
+      allow update, delete: if mine();
     }
 
     match /lostAlerts/{id} {
       allow read: if signedIn();
-      allow create: if (creating() && request.resource.data.radiusKm in [1, 2, 5, 10, 25]) || isAdmin();
-      allow update: if (mine() && request.resource.data.ownerId == resource.data.ownerId) || isAdmin();
-      allow delete: if mine() || isAdmin();
+      allow create: if creating() && request.resource.data.radiusKm in [1, 2, 5, 10, 25];
+      allow update: if mine() && request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if mine();
 
       match /sightings/{sightingId} {
         allow create: if signedIn();
-        allow read: if isAdmin() || (signedIn() && (
+        allow read: if signedIn() && (
           resource.data.by == request.auth.uid ||
           get(/databases/$(db)/documents/lostAlerts/$(id)).data.ownerId == request.auth.uid
-        ));
+        );
       }
     }
 
     match /foundReports/{id} {
       allow read: if signedIn();
       allow create: if signedIn();
-      allow update, delete: if isAdmin();
     }
 
     match /admins/{uid} {
-      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow read: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn() && request.auth.uid == uid && request.resource.data.isAdmin == false;
-      allow update, delete: if isAdmin();
     }
 
     match /reports/{id} {
       allow create: if signedIn();
-      allow read, update, delete: if isAdmin();
     }
   }
 }

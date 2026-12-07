@@ -2,9 +2,19 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && (
+        request.auth.token.admin == true ||
+        firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.isAdmin == true
+      );
+    }
     function validMedia() {
       return request.resource.size < 25 * 1024 * 1024
         && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('video/.*'));
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if isAdmin();
     }
 
     match /users/{uid}/avatar {
@@ -19,13 +29,16 @@ service firebase.storage {
       allow read: if signedIn();
       allow write: if signedIn() && request.auth.uid == uid && validMedia();
     }
+    match /stories/{petId}/{allPaths=**} {
+      allow read: if signedIn();
+      allow write: if signedIn() && validMedia();
+    }
     match /lost/{uid}/{alertId}/{allPaths=**} {
       allow read: if signedIn();
       allow write: if signedIn() && request.auth.uid == uid && validMedia();
     }
     match /vetDocs/{uid}/{allPaths=**} {
-      allow read, write: if signedIn() && (request.auth.uid == uid || request.auth.token.admin == true);
+      allow read, write: if signedIn() && request.auth.uid == uid;
     }
   }
 }
-

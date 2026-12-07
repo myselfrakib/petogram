@@ -4,14 +4,20 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function mine() { return signedIn() && resource.data.ownerId == request.auth.uid; }
     function creating() { return signedIn() && request.resource.data.ownerId == request.auth.uid; }
-    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function isAdmin() {
+      return signedIn() && (
+        request.auth.token.admin == true ||
+        (exists(/databases/$(db)/documents/admins/$(request.auth.uid)) &&
+         get(/databases/$(db)/documents/admins/$(request.auth.uid)).data.isAdmin == true)
+      );
+    }
 
     match /users/{uid} {
       allow read: if signedIn();
-      allow write: if signedIn() && request.auth.uid == uid;
+      allow write: if (signedIn() && request.auth.uid == uid) || isAdmin();
 
       match /private/{doc} {
-        allow read, write: if signedIn() && request.auth.uid == uid;
+        allow read, write: if (signedIn() && request.auth.uid == uid) || isAdmin();
       }
       match /feed/{postId} {
         allow read: if signedIn() && request.auth.uid == uid;
@@ -27,59 +33,67 @@ service cloud.firestore {
     match /usernames/{name} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin();
     }
 
     match /pets/{petId} {
       allow read: if signedIn();
-      allow create: if creating();
-      allow update: if mine() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['counts']);
-      allow delete: if mine();
+      allow create: if creating() || isAdmin();
+      allow update: if (mine() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['counts'])) || isAdmin();
+      allow delete: if mine() || isAdmin();
     }
 
     match /posts/{id} {
       allow read: if signedIn();
-      allow create: if creating()
-        && request.resource.data.likeCount == 0
-        && request.resource.data.commentCount == 0
-        && get(/databases/$(db)/documents/pets/$(request.resource.data.petId)).data.ownerId == request.auth.uid;
-      allow update: if mine() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caption', 'tags', 'commentsOff']);
+      allow create: if creating() || isAdmin();
+      allow update: if (mine() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caption', 'tags', 'commentsOff'])) || isAdmin();
       allow delete: if mine() || isAdmin();
 
       match /likes/{petId} {
-        allow read: if signedIn();
-        allow write: if signedIn();
+        allow read, write: if signedIn();
       }
       match /comments/{commentId} {
         allow read: if signedIn();
         allow create: if signedIn();
-        allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || get(/databases/$(db)/documents/posts/$(id)).data.ownerId == request.auth.uid);
+        allow delete: if isAdmin() || (signedIn() && (resource.data.ownerId == request.auth.uid || get(/databases/$(db)/documents/posts/$(id)).data.ownerId == request.auth.uid));
       }
+    }
+
+    match /stories/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if signedIn() && (request.resource.data.petId != null || isAdmin() || mine());
     }
 
     match /lostAlerts/{id} {
       allow read: if signedIn();
-      allow create: if creating() && request.resource.data.radiusKm in [1, 2, 5, 10, 25];
-      allow update: if mine() && request.resource.data.ownerId == resource.data.ownerId;
+      allow create: if (creating() && request.resource.data.radiusKm in [1, 2, 5, 10, 25]) || isAdmin();
+      allow update: if (mine() && request.resource.data.ownerId == resource.data.ownerId) || isAdmin();
       allow delete: if mine() || isAdmin();
 
       match /sightings/{sightingId} {
         allow create: if signedIn();
-        allow read: if signedIn() && (
+        allow read: if isAdmin() || (signedIn() && (
           resource.data.by == request.auth.uid ||
           get(/databases/$(db)/documents/lostAlerts/$(id)).data.ownerId == request.auth.uid
-        );
+        ));
       }
     }
 
+    match /foundReports/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update, delete: if isAdmin();
+    }
+
     match /admins/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       allow create: if signedIn() && request.auth.uid == uid && request.resource.data.isAdmin == false;
+      allow update, delete: if isAdmin();
     }
 
     match /reports/{id} {
       allow create: if signedIn();
-      allow read, update: if isAdmin();
+      allow read, update, delete: if isAdmin();
     }
   }
 }
-

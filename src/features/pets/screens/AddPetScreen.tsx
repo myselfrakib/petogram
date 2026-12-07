@@ -6,6 +6,35 @@ import { compressImage } from '../../../lib/media';
 import { useAppStore } from '../../../store/useAppStore';
 import type { Species } from '../../../types';
 
+function calculateAgeText(dobStr: string): string {
+  if (!dobStr) return 'Age not set';
+  const birth = new Date(dobStr);
+  const now = new Date();
+  if (Number.isNaN(birth.getTime()) || birth > now) return 'Age not set';
+
+  let months =
+    (now.getFullYear() - birth.getFullYear()) * 12 +
+    (now.getMonth() - birth.getMonth());
+  if (now.getDate() < birth.getDate()) months -= 1;
+
+  if (months < 1) {
+    const days = Math.max(
+      1,
+      Math.floor((now.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24))
+    );
+    return days < 7 ? `${days}d` : `${Math.floor(days / 7)} wk${days >= 14 ? 's' : ''}`;
+  }
+  if (months < 12) {
+    return `${months} ${months === 1 ? 'month' : 'months'}`;
+  }
+  const years = Math.floor(months / 12);
+  const remMonths = months % 12;
+  if (remMonths === 0) {
+    return `${years} ${years === 1 ? 'year' : 'years'}`;
+  }
+  return `${years} yr${years > 1 ? 's' : ''} ${remMonths} mo${remMonths > 1 ? 's' : ''}`;
+}
+
 export function AddPetScreen() {
   const navigate = useNavigate();
   const owner = useAppStore((s) => s.owner);
@@ -18,7 +47,6 @@ export function AddPetScreen() {
   const [sex, setSex] = useState<'Male' | 'Female'>('Male');
   const [breed, setBreed] = useState('');
   const [dob, setDob] = useState('');
-  const [ageText, setAgeText] = useState('');
   const [colour, setColour] = useState('');
   const [marks, setMarks] = useState('');
   const [vaccinated, setVaccinated] = useState(true);
@@ -51,7 +79,7 @@ export function AddPetScreen() {
       breed: breed.trim() || 'Indie',
       sex,
       dob: dob || undefined,
-      ageText: ageText.trim() || (dob ? `Born ${dob}` : '1 year'),
+      ageText: calculateAgeText(dob),
       colour: colour.trim() || 'Not specified',
       marks: marks.trim() || undefined,
       vaccinated,
@@ -151,19 +179,19 @@ export function AddPetScreen() {
         placeholder="e.g. Labrador, Indie"
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-1.5">
         <Input
           label="Birth date (optional)"
           type="date"
+          max={new Date().toISOString().split('T')[0]}
           value={dob}
           onChange={(e) => setDob(e.target.value)}
         />
-        <Input
-          label="Age (optional)"
-          value={ageText}
-          onChange={(e) => setAgeText(e.target.value)}
-          placeholder="e.g. 2 years"
-        />
+        {dob && (
+          <span className="text-[12px] font-semibold text-[var(--primary-text)]">
+            Age: {calculateAgeText(dob)}
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -221,3 +249,4 @@ export function AddPetScreen() {
     </form>
   );
 }
+

@@ -53,6 +53,12 @@ export function AddPetScreen() {
   const [vaccinationDate, setVaccinationDate] = useState('');
   const [bio, setBio] = useState('');
 
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}-${String(now.getDate()).padStart(2, '0')}`;
+
   const handlePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -68,6 +74,14 @@ export function AddPetScreen() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (dob && dob > todayStr) {
+      showToast('Birth date cannot be in the future', 'alert');
+      return;
+    }
+    if (vaccinated && vaccinationDate && vaccinationDate > todayStr) {
+      showToast('Last vaccination date cannot be in the future', 'alert');
+      return;
+    }
 
     addPet({
       id: `pet_${Date.now()}`,
@@ -183,11 +197,16 @@ export function AddPetScreen() {
         <Input
           label="Birth date (optional)"
           type="date"
-          max={new Date().toISOString().split('T')[0]}
+          max={todayStr}
           value={dob}
           onChange={(e) => setDob(e.target.value)}
+          error={
+            dob && dob > todayStr
+              ? 'Birth date cannot be in the future'
+              : undefined
+          }
         />
-        {dob && (
+        {dob && dob <= todayStr && (
           <span className="text-[12px] font-semibold text-[var(--primary-text)]">
             Age: {calculateAgeText(dob)}
           </span>
@@ -224,8 +243,14 @@ export function AddPetScreen() {
           <Input
             label="Last vaccination date (optional)"
             type="date"
+            max={todayStr}
             value={vaccinationDate}
             onChange={(e) => setVaccinationDate(e.target.value)}
+            error={
+              vaccinationDate && vaccinationDate > todayStr
+                ? 'Last vaccination date cannot be in the future'
+                : undefined
+            }
           />
         )}
       </div>

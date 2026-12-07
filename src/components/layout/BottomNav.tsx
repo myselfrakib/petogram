@@ -18,7 +18,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main navigation"
-      className="sticky bottom-0 z-30 mt-auto grid grid-cols-6 bg-[var(--surface)] border-t border-[var(--border)] pb-[env(safe-area-inset-bottom)]"
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-40 grid grid-cols-6 bg-[var(--surface)] border-t border-[var(--border)] pb-[env(safe-area-inset-bottom)]"
     >
       {TABS.map(({ to, label, icon: Icon, end }) => (
         <NavLink

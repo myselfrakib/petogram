@@ -2,7 +2,6 @@ import React from 'react';
 import { WifiOff } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { ToastHost } from '../ui';
-import { BottomNav } from './BottomNav';
 
 export function AppShell({
   children,
@@ -32,8 +31,9 @@ export function AppShell({
             </button>
           </div>
         )}
-        <div className="flex-1 flex flex-col">{children}</div>
-        {!hideNav && <BottomNav />}
+        <div className={`flex-1 flex flex-col ${!hideNav ? 'pb-[64px]' : ''}`}>
+          {children}
+        </div>
       </div>
     </div>
   );

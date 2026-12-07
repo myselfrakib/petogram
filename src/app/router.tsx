@@ -10,6 +10,7 @@ import {
   useNavigationType,
 } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
+import { BottomNav } from '../components/layout/BottomNav';
 import { Skeleton } from '../components/ui';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { OnboardingScreen } from '../features/auth/screens/OnboardingScreen';
@@ -115,6 +116,14 @@ function AnimatedRoutes() {
   const location = useLocation();
   const navType = useNavigationType();
   const prevPathRef = useRef(location.pathname);
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const authReady = useAppStore((s) => s.authReady);
+
+  const showBottomNav =
+    isAuthenticated &&
+    authReady &&
+    (TAB_ORDER.includes(location.pathname) ||
+      location.pathname.startsWith('/pet/'));
 
   const prevIdx = TAB_ORDER.indexOf(prevPathRef.current);
   const nextIdx = TAB_ORDER.indexOf(location.pathname);
@@ -132,18 +141,19 @@ function AnimatedRoutes() {
   }, [location.pathname]);
 
   return (
-    <AnimatePresence mode="wait" initial={false} custom={direction}>
-      <motion.div
-        key={location.pathname}
-        custom={direction}
-        variants={slideVariants}
-        initial="enter"
-        animate="center"
-        exit="exit"
-        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full min-h-screen"
-      >
-        <Routes location={location}>
+    <>
+      <AnimatePresence mode="wait" initial={false} custom={direction}>
+        <motion.div
+          key={location.pathname}
+          custom={direction}
+          variants={slideVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full min-h-screen"
+        >
+          <Routes location={location}>
           {/* Public Entry & Auth */}
           <Route element={<FullScreenLayout />}>
             <Route path="/welcome" element={<WelcomeScreen />} />
@@ -193,8 +203,10 @@ function AnimatedRoutes() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </motion.div>
-    </AnimatePresence>
+        </motion.div>
+      </AnimatePresence>
+      {showBottomNav && <BottomNav />}
+    </>
   );
 }
 

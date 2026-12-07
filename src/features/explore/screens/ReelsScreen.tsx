@@ -145,10 +145,16 @@ export function ReelsScreen() {
         {/* Bottom caption & author overlay, cleanly positioned above the timeline */}
         <div className="absolute left-4 right-20 bottom-6 z-20 flex flex-col gap-1.5">
           <div className="flex items-center gap-2.5">
-            <Avatar src={current.petAvatar} alt={current.petName} size={36} />
-            <span className="font-semibold text-[15px]">
-              @{current.petHandle}
-            </span>
+            <button
+              type="button"
+              onClick={() => navigate(`/pet/${current.petId}`)}
+              className="flex items-center gap-2.5 cursor-pointer"
+            >
+              <Avatar src={current.petAvatar} alt={current.petName} size={36} />
+              <span className="font-semibold text-[15px] hover:underline">
+                @{current.petHandle}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => toggleFollow(current.petHandle)}

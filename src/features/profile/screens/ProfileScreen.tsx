@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import {
   Camera,
   Edit3,
@@ -45,11 +45,41 @@ export function ProfileScreen() {
     }
     const unsub = onSnapshot(
       doc(db, 'pets', petId),
-      (snap) => {
+      async (snap) => {
         if (snap.exists()) {
           setRemotePet({ ...(snap.data() as PetProfile), id: snap.id });
         } else {
-          setRemotePet(null);
+          try {
+            const userSnap = await getDoc(doc(db, 'users', petId));
+            if (userSnap.exists()) {
+              const u = userSnap.data();
+              setRemotePet({
+                id: petId,
+                ownerId: petId,
+                ownerName: u.name || 'Pet Parent',
+                handle: u.username || 'user',
+                name: u.name || u.username || 'Pet Parent',
+                species: 'Other',
+                breed: 'Pet Parent',
+                sex: 'Male',
+                ageText: '',
+                colour: '',
+                vaccinated: false,
+                bio: u.bio || '',
+                city: u.city || '',
+                avatar: u.photo || '',
+                accentBg: '#E9C9A8',
+                postsCount: 0,
+                followersCount: 0,
+                followingCount: 0,
+                highlights: [],
+              });
+            } else {
+              setRemotePet(null);
+            }
+          } catch {
+            setRemotePet(null);
+          }
         }
       },
       () => {}

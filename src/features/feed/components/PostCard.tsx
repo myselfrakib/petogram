@@ -285,7 +285,13 @@ export function PostCard({ post }: { post: PostItem }) {
               )}
             </div>
           )}
-          <span className="font-semibold mr-1.5">{post.petHandle}</span>
+          <button
+            type="button"
+            onClick={() => navigate(`/pet/${post.petId}`)}
+            className="font-semibold mr-1.5 cursor-pointer hover:underline"
+          >
+            {post.petHandle}
+          </button>
           <span>{post.caption}</span>
           {post.tags.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-1.5 text-[12px] text-[var(--primary-text)] font-medium">
@@ -314,12 +320,28 @@ export function PostCard({ post }: { post: PostItem }) {
           ) : (
             post.comments.map((c) => (
               <div key={c.id} className="flex gap-2.5 items-start">
-                <Avatar src={c.petAvatar} alt={c.petHandle} size={32} />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCommentsOpen(false);
+                    navigate(`/pet/${c.petId}`);
+                  }}
+                  className="cursor-pointer shrink-0"
+                >
+                  <Avatar src={c.petAvatar} alt={c.petHandle} size={32} />
+                </button>
                 <div className="flex-1 bg-[var(--bg)] rounded-[12px] px-3 py-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-semibold text-[13px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCommentsOpen(false);
+                        navigate(`/pet/${c.petId}`);
+                      }}
+                      className="font-semibold text-[13px] cursor-pointer hover:underline"
+                    >
                       {c.petHandle}
-                    </span>
+                    </button>
                     <span className="text-[11px] text-[var(--muted)]">
                       {c.createdAt}
                     </span>

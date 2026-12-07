@@ -150,12 +150,6 @@ export function PostCard({ post }: { post: PostItem }) {
             ))}
           </motion.div>
 
-          {post.type === 'reel' && (
-            <span className="absolute top-3 right-3 bg-black/60 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full">
-              Reel
-            </span>
-          )}
-
           {post.media.length > 1 && (
             <>
               <span className="absolute top-3 right-3 bg-black/60 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full">

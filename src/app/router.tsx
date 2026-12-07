@@ -29,6 +29,7 @@ import { AdminLoginScreen } from '../features/moderation/screens/AdminLoginScree
 import { AdminScreen } from '../features/moderation/screens/AdminScreen';
 import { NotificationsScreen } from '../features/notifications/screens/NotificationsScreen';
 import { AddPetScreen } from '../features/pets/screens/AddPetScreen';
+import { EditProfileScreen } from '../features/profile/screens/EditProfileScreen';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
 import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
 import { CartScreen } from '../features/store/screens/CartScreen';
@@ -190,6 +191,7 @@ function AnimatedRoutes() {
               <Route path="/inbox/:chatId" element={<InboxScreen />} />
               <Route path="/notifications" element={<NotificationsScreen />} />
               <Route path="/pets/new" element={<AddPetScreen />} />
+              <Route path="/profile/edit" element={<EditProfileScreen />} />
               <Route path="/settings" element={<SettingsScreen />} />
             </Route>
 

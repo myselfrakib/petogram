@@ -30,7 +30,6 @@ export function ProfileScreen() {
   const updatePet = useAppStore((s) => s.updatePet);
   const posts = useAppStore((s) => s.posts);
   const owner = useAppStore((s) => s.owner);
-  const updateOwner = useAppStore((s) => s.updateOwner);
   const followedHandles = useAppStore((s) => s.followedHandles);
   const toggleFollow = useAppStore((s) => s.toggleFollow);
   const startChatWith = useAppStore((s) => s.startChatWith);
@@ -65,13 +64,7 @@ export function ProfileScreen() {
 
   const [tab, setTab] = useState<'Posts' | 'Reels' | 'Tagged'>('Posts');
   const [qrOpen, setQrOpen] = useState(false);
-  const [editOwnerOpen, setEditOwnerOpen] = useState(false);
   const [editingPet, setEditingPet] = useState<PetProfile | null>(null);
-
-  const [ownerNameInput, setOwnerNameInput] = useState(owner.name);
-  const [ownerBioInput, setOwnerBioInput] = useState(owner.bio || '');
-  const [ownerCityInput, setOwnerCityInput] = useState(owner.city);
-  const [ownerPhotoInput, setOwnerPhotoInput] = useState(owner.photo);
 
   const [editPetName, setEditPetName] = useState('');
   const [editPetBreed, setEditPetBreed] = useState('');
@@ -318,13 +311,7 @@ export function ProfileScreen() {
       <div className="grid grid-cols-3 gap-2 px-4">
         <Button
           variant="secondary"
-          onClick={() => {
-            setOwnerNameInput(owner.name);
-            setOwnerBioInput(owner.bio || '');
-            setOwnerCityInput(owner.city);
-            setOwnerPhotoInput(owner.photo);
-            setEditOwnerOpen(true);
-          }}
+          onClick={() => navigate('/profile/edit')}
         >
           Edit profile
         </Button>
@@ -480,63 +467,6 @@ export function ProfileScreen() {
             }}
           >
             Download collar tag
-          </Button>
-        </div>
-      </BottomSheet>
-
-      {/* Edit Owner Profile Sheet */}
-      <BottomSheet
-        open={editOwnerOpen}
-        onClose={() => setEditOwnerOpen(false)}
-        title="Edit profile"
-      >
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <Avatar
-              src={ownerPhotoInput || owner.photo}
-              alt={ownerNameInput || 'Owner'}
-              size={56}
-            />
-            <label className="min-h-[44px] px-4 rounded-full bg-[var(--surface-subtle)] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer">
-              <Camera size={16} /> Change photo
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handlePickPhoto(e, setOwnerPhotoInput)}
-                className="hidden"
-              />
-            </label>
-          </div>
-          <Input
-            label="Your name"
-            value={ownerNameInput}
-            onChange={(e) => setOwnerNameInput(e.target.value)}
-          />
-          <Input
-            label="Bio"
-            value={ownerBioInput}
-            onChange={(e) => setOwnerBioInput(e.target.value)}
-            placeholder="About you and your pets..."
-          />
-          <Input
-            label="City"
-            value={ownerCityInput}
-            onChange={(e) => setOwnerCityInput(e.target.value)}
-          />
-          <Button
-            fullWidth
-            onClick={() => {
-              updateOwner({
-                name: ownerNameInput.trim() || owner.name,
-                bio: ownerBioInput.trim(),
-                city: ownerCityInput.trim() || owner.city,
-                photo: ownerPhotoInput,
-              });
-              showToast('Profile updated', 'success');
-              setEditOwnerOpen(false);
-            }}
-          >
-            Save changes
           </Button>
         </div>
       </BottomSheet>

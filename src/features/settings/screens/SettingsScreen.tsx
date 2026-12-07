@@ -1,4 +1,4 @@
-import { ArrowLeft, Moon, Shield, Sun, Trash2, WifiOff } from 'lucide-react';
+import { ArrowLeft, Moon, Sun, Trash2 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
 import { Button, IconButton } from '../../../components/ui';
@@ -11,8 +11,6 @@ export function SettingsScreen() {
   const updateOwner = useAppStore((s) => s.updateOwner);
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
-  const isOffline = useAppStore((s) => s.isOffline);
-  const setOffline = useAppStore((s) => s.setOffline);
   const blockedHandles = useAppStore((s) => s.blockedHandles);
   const unblockHandle = useAppStore((s) => s.unblockHandle);
   const logout = useAppStore((s) => s.logout);
@@ -58,8 +56,8 @@ export function SettingsScreen() {
         </div>
       </div>
 
-      {/* Theme & Offline testing */}
-      <div className="bg-[var(--surface)] rounded-[16px] border border-[var(--border)] divide-y divide-[var(--border)]">
+      {/* Theme */}
+      <div className="bg-[var(--surface)] rounded-[16px] border border-[var(--border)]">
         <button
           type="button"
           onClick={toggleTheme}
@@ -72,30 +70,6 @@ export function SettingsScreen() {
           <span className="text-[13px] text-[var(--muted)] capitalize">
             {theme}
           </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setOffline(!isOffline)}
-          className="w-full min-h-[52px] px-4 flex items-center justify-between cursor-pointer"
-        >
-          <span className="flex items-center gap-2.5 font-medium">
-            <WifiOff size={18} /> Simulate offline state
-          </span>
-          <span className="text-[13px] font-semibold text-[var(--primary-text)]">
-            {isOffline ? 'On' : 'Off'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigate('/admin')}
-          className="w-full min-h-[52px] px-4 flex items-center justify-between cursor-pointer"
-        >
-          <span className="flex items-center gap-2.5 font-medium">
-            <Shield size={18} /> Admin moderation panel
-          </span>
-          <span className="text-[13px] text-[var(--muted)]">Open</span>
         </button>
       </div>
 

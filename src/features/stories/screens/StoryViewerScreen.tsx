@@ -5,32 +5,36 @@ import { Avatar, Input } from '../../../components/ui';
 import { useAppStore } from '../../../store/useAppStore';
 
 export function StoryViewerScreen() {
-  const { petId } = useParams();
+  const { petId: storyOrPetId } = useParams();
   const navigate = useNavigate();
   const stories = useAppStore((s) => s.stories);
   const markStoryViewed = useAppStore((s) => s.markStoryViewed);
   const showToast = useAppStore((s) => s.showToast);
 
-  const initialIdx = Math.max(
-    0,
-    stories.findIndex((s) => s.petId === petId)
+  const foundIdx = stories.findIndex(
+    (s) => s.id === storyOrPetId || s.petId === storyOrPetId
   );
-  const [idx, setIdx] = useState(initialIdx);
+  const [idx, setIdx] = useState(foundIdx >= 0 ? foundIdx : 0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [reply, setReply] = useState('');
 
   const story = stories[idx];
+  const storyId = story?.id;
+  const storyViewed = story?.viewed;
 
   useEffect(() => {
-    if (story) {
-      markStoryViewed(story.id);
+    if (storyId && !storyViewed) {
+      markStoryViewed(storyId);
     }
-    setProgress(0);
-  }, [idx, story, markStoryViewed]);
+  }, [storyId, storyViewed, markStoryViewed]);
 
   useEffect(() => {
-    if (paused || !story) return;
+    setProgress(0);
+  }, [idx]);
+
+  useEffect(() => {
+    if (paused || !storyId) return;
     const timer = setInterval(() => {
       setProgress((p) => {
         if (p >= 100) {
@@ -45,16 +49,16 @@ export function StoryViewerScreen() {
       });
     }, 100);
     return () => clearInterval(timer);
-  }, [paused, idx, stories.length, navigate, story]);
+  }, [paused, idx, stories.length, navigate, storyId]);
 
   if (!story) {
     return (
-      <div className="min-h-screen bg-[#14110F] text-white flex flex-col items-center justify-center p-6">
+      <div className="h-screen bg-[#14110F] text-white flex flex-col items-center justify-center p-6">
         <p>Story expired or unavailable.</p>
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="mt-4 px-5 py-2.5 rounded-full bg-[var(--primary)] text-[#221C18] font-semibold"
+          className="mt-4 px-5 py-2.5 rounded-full bg-[var(--primary)] text-[#221C18] font-semibold cursor-pointer"
         >
           Back home
         </button>
@@ -63,9 +67,9 @@ export function StoryViewerScreen() {
   }
 
   return (
-    <div className="min-h-screen bg-[#14110F] text-white flex flex-col relative select-none">
+    <div className="h-screen overflow-hidden bg-[#14110F] text-white flex flex-col relative select-none">
       {/* Progress bars */}
-      <div className="flex gap-1.5 px-3 pt-3 z-20">
+      <div className="flex gap-1.5 px-3 pt-3 z-20 shrink-0">
         {stories.map((st, i) => (
           <div
             key={st.id}
@@ -83,7 +87,7 @@ export function StoryViewerScreen() {
       </div>
 
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 z-20">
+      <div className="flex items-center justify-between px-4 py-3 z-20 shrink-0">
         <div className="flex items-center gap-2.5">
           <Avatar src={story.avatar} alt={story.petName} size={36} />
           <div>
@@ -113,29 +117,49 @@ export function StoryViewerScreen() {
         </div>
       </div>
 
-      {/* Story media */}
+      {/* Story media (hold to pause, tap left/right to navigate) */}
       <div
-        className="flex-1 relative flex items-center justify-center overflow-hidden mx-2 rounded-[20px]"
+        onPointerDown={() => setPaused(true)}
+        onPointerUp={() => setPaused(false)}
+        onPointerCancel={() => setPaused(false)}
+        className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden mx-2 rounded-[20px]"
         style={{ backgroundColor: story.bgColor }}
       >
-        <img
-          src={story.mediaUrl}
-          alt={story.caption}
-          className="w-full h-full object-cover"
-        />
-        <div
+        {story.mediaType === 'video' ? (
+          <video
+            src={story.mediaUrl}
+            autoPlay
+            playsInline
+            muted
+            loop
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <img
+            src={story.mediaUrl}
+            alt={story.caption}
+            className="w-full h-full object-cover"
+          />
+        )}
+        <button
+          type="button"
+          aria-label="Previous story"
           onClick={() => idx > 0 && setIdx(idx - 1)}
-          className="absolute inset-y-0 left-0 w-1/3 cursor-pointer"
+          className="absolute inset-y-0 left-0 w-1/3 cursor-pointer bg-transparent border-0"
         />
-        <div
+        <button
+          type="button"
+          aria-label="Next story"
           onClick={() =>
             idx < stories.length - 1 ? setIdx(idx + 1) : navigate(-1)
           }
-          className="absolute inset-y-0 right-0 w-1/3 cursor-pointer"
+          className="absolute inset-y-0 right-0 w-1/3 cursor-pointer bg-transparent border-0"
         />
-        <div className="absolute bottom-4 inset-x-4 bg-black/50 backdrop-blur-sm rounded-[14px] px-4 py-2.5 text-[14px]">
-          {story.caption}
-        </div>
+        {story.caption && (
+          <div className="absolute bottom-4 inset-x-4 bg-black/55 backdrop-blur-sm rounded-[14px] px-4 py-2.5 text-[14px] pointer-events-none">
+            {story.caption}
+          </div>
+        )}
       </div>
 
       {/* Reply bar */}
@@ -146,7 +170,7 @@ export function StoryViewerScreen() {
           showToast(`Replied to ${story.petHandle}`, 'success');
           setReply('');
         }}
-        className="p-4 flex items-center gap-2"
+        className="p-4 flex items-center gap-2 shrink-0"
       >
         <div className="flex-1">
           <Input
@@ -159,7 +183,7 @@ export function StoryViewerScreen() {
         <button
           type="submit"
           aria-label="Send reply"
-          className="w-12 h-12 rounded-full bg-[var(--primary)] text-[#221C18] flex items-center justify-center cursor-pointer"
+          className="w-12 h-12 rounded-full bg-[var(--primary)] text-[#221C18] flex items-center justify-center cursor-pointer shrink-0"
         >
           <Send size={18} />
         </button>
@@ -167,4 +191,3 @@ export function StoryViewerScreen() {
     </div>
   );
 }
-

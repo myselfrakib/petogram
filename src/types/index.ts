@@ -87,6 +87,7 @@ export interface StoryItem {
   ringColor: string;
   bgColor: string;
   mediaUrl: string;
+  mediaType?: 'image' | 'video';
   caption: string;
   createdAt: string;
   expiresAt: string;

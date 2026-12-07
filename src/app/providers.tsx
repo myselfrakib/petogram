@@ -20,6 +20,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const logout = useAppStore((s) => s.logout);
   const setAuthReady = useAppStore((s) => s.setAuthReady);
   const mergeRemotePosts = useAppStore((s) => s.mergeRemotePosts);
+  const mergeRemoteStories = useAppStore((s) => s.mergeRemoteStories);
   const mergeRemoteLostAlerts = useAppStore((s) => s.mergeRemoteLostAlerts);
   const mergeRemoteFoundReports = useAppStore((s) => s.mergeRemoteFoundReports);
 
@@ -48,6 +49,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
     const unsubDb = subscribeToLiveCollections({
       onPosts: mergeRemotePosts,
+      onStories: mergeRemoteStories,
       onLostAlerts: mergeRemoteLostAlerts,
       onFoundReports: mergeRemoteFoundReports,
     });
@@ -61,6 +63,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     logout,
     setAuthReady,
     mergeRemotePosts,
+    mergeRemoteStories,
     mergeRemoteLostAlerts,
     mergeRemoteFoundReports,
   ]);

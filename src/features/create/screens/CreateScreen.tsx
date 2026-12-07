@@ -132,6 +132,7 @@ export function CreateScreen() {
         ringColor: '#F26B2C',
         bgColor: authorAccent,
         mediaUrl: activeMedia.url,
+        mediaType: activeMedia.mediaType,
         caption: caption || `${authorName} shared a moment`,
         createdAt: 'Just now',
         expiresAt: '24h left',

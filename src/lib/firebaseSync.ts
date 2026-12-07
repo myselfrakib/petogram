@@ -18,6 +18,7 @@ import type {
   OwnerProfile,
   PetProfile,
   PostItem,
+  StoryItem,
 } from '../types';
 
 export async function uploadMediaDataUrl(
@@ -93,6 +94,22 @@ export async function savePostToFirestore(post: PostItem) {
   }
 }
 
+export async function saveStoryToFirestore(story: StoryItem) {
+  try {
+    const mediaUrl = await uploadMediaDataUrl(
+      `stories/${story.petId}/${story.id}.jpg`,
+      story.mediaUrl
+    );
+    await setDoc(doc(db, 'stories', story.id), {
+      ...story,
+      mediaUrl,
+      createdAtMs: Date.now(),
+    });
+  } catch (err) {
+    console.warn('Firestore saveStory skipped:', err);
+  }
+}
+
 export async function saveLostAlertToFirestore(alert: LostAlert) {
   try {
     const uploadedPhotos = await Promise.all(
@@ -148,6 +165,7 @@ export async function saveReportToFirestore(report: ModerationReport) {
 
 export function subscribeToLiveCollections(callbacks: {
   onPosts: (posts: PostItem[]) => void;
+  onStories: (stories: StoryItem[]) => void;
   onLostAlerts: (alerts: LostAlert[]) => void;
   onFoundReports: (reports: FoundReport[]) => void;
 }): Unsubscribe {
@@ -165,6 +183,22 @@ export function subscribeToLiveCollections(callbacks: {
         (snap) => {
           const items = snap.docs.map((d) => d.data() as PostItem);
           if (items.length > 0) callbacks.onPosts(items);
+        },
+        () => {}
+      )
+    );
+
+    const storiesQ = query(
+      collection(db, 'stories'),
+      orderBy('createdAtMs', 'desc'),
+      limit(30)
+    );
+    unsubs.push(
+      onSnapshot(
+        storiesQ,
+        (snap) => {
+          const items = snap.docs.map((d) => d.data() as StoryItem);
+          if (items.length > 0) callbacks.onStories(items);
         },
         () => {}
       )

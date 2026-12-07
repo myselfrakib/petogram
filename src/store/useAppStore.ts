@@ -6,6 +6,7 @@ import {
   savePetToFirestore,
   savePostToFirestore,
   saveReportToFirestore,
+  saveStoryToFirestore,
   updateLostAlertInFirestore,
 } from '../lib/firebaseSync';
 import {
@@ -66,6 +67,7 @@ interface AppState {
   logout: () => void;
   setFirebaseUser: (user: { uid: string; name?: string | null; phone?: string | null; photo?: string | null; isAdmin?: boolean }) => void;
   mergeRemotePosts: (remote: PostItem[]) => void;
+  mergeRemoteStories: (remote: StoryItem[]) => void;
   mergeRemoteLostAlerts: (remote: LostAlert[]) => void;
   mergeRemoteFoundReports: (remote: FoundReport[]) => void;
 
@@ -193,6 +195,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       const remoteIds = new Set(remote.map((r) => r.id));
       const localOnly = s.posts.filter((p) => !remoteIds.has(p.id));
       return { posts: [...remote, ...localOnly] };
+    }),
+  mergeRemoteStories: (remote) =>
+    set((s) => {
+      const remoteIds = new Set(remote.map((r) => r.id));
+      const localOnly = s.stories.filter((st) => !remoteIds.has(st.id));
+      return { stories: [...remote, ...localOnly] };
     }),
   mergeRemoteLostAlerts: (remote) =>
     set((s) => {
@@ -336,7 +344,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     })),
 
   stories: INITIAL_STORIES,
-  addStory: (story) => set((s) => ({ stories: [story, ...s.stories] })),
+  addStory: (story) => {
+    void saveStoryToFirestore(story);
+    set((s) => ({ stories: [story, ...s.stories] }));
+  },
   markStoryViewed: (storyId) =>
     set((s) => ({
       stories: s.stories.map((st) =>

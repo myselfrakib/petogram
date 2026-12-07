@@ -45,7 +45,7 @@ export function HomeScreen() {
             src={st.avatar}
             label={st.petName}
             viewed={st.viewed}
-            onClick={() => navigate(`/stories/${st.petId}`)}
+            onClick={() => navigate(`/stories/${st.id}`)}
           />
         ))}
       </div>

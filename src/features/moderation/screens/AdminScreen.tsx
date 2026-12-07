@@ -330,64 +330,142 @@ export function AdminScreen() {
   );
 
   return (
-    <div className="flex flex-col min-h-screen bg-[var(--bg)] pb-8">
-      {/* Top Bar with Hamburger */}
-      <header className="sticky top-0 z-30 bg-[var(--surface)] border-b border-[var(--border)] px-4 py-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <IconButton
-            aria-label="Open admin menu"
-            onClick={() => setDrawerOpen(true)}
+    <div className="flex min-h-screen w-full bg-[var(--bg)]">
+      {/* Desktop Persistent Sidebar */}
+      <aside className="hidden lg:flex lg:w-[260px] lg:shrink-0 lg:flex-col bg-[var(--surface)] border-r border-[var(--border)] p-4 sticky top-0 h-screen overflow-y-auto">
+        <div className="flex items-center gap-2 pb-4 border-b border-[var(--border)]">
+          <Shield size={20} className="text-[var(--primary-text)]" />
+          <span className="font-heading font-extrabold text-[18px]">
+            Admin Panel
+          </span>
+        </div>
+
+        <nav className="flex flex-col gap-1 py-3 flex-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = section === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => {
+                  setSection(item.key);
+                  setQuery('');
+                }}
+                className={`min-h-[44px] px-3 rounded-[12px] flex items-center justify-between text-[14px] font-semibold cursor-pointer transition-colors ${
+                  active
+                    ? 'bg-[var(--primary)] text-[#221C18]'
+                    : 'hover:bg-[var(--surface-subtle)] text-[var(--text)]'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Icon size={18} />
+                  {item.label}
+                </span>
+                {typeof item.count === 'number' && (
+                  <span className="text-[12px] opacity-80">{item.count}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="pt-3 border-t border-[var(--border)] flex flex-col gap-2">
+          <Button variant="outline" fullWidth onClick={() => navigate('/')}>
+            <ArrowLeft size={16} /> Back to App
+          </Button>
+          <Button
+            variant="alert"
+            fullWidth
+            onClick={async () => {
+              await signOut(auth);
+              logout();
+              navigate('/adminlogin');
+            }}
           >
-            <Menu size={20} />
-          </IconButton>
-          <div>
-            <div className="font-heading font-extrabold text-[19px] leading-tight">
-              {currentTitle}
-            </div>
-            <div className="text-[11px] text-[var(--muted)]">
-              Petogram Live Firestore Admin
-            </div>
-          </div>
+            <LogOut size={16} /> Log out
+          </Button>
         </div>
-        <IconButton
-          aria-label="Back to app"
-          onClick={() => navigate('/')}
-          title="Back to Petogram"
-        >
-          <ArrowLeft size={18} />
-        </IconButton>
-      </header>
+      </aside>
 
-      {/* Search bar (shown on all data tabs) */}
-      {section !== 'dashboard' && (
-        <div className="px-4 pt-3">
-          <div className="relative flex items-center">
-            <Search
-              size={17}
-              className="absolute left-3.5 text-[var(--muted)] pointer-events-none"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${currentTitle.toLowerCase()}...`}
-              className="w-full h-[44px] pl-10 pr-4 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[14px] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-            />
+      <div className="flex-1 flex flex-col min-w-0 pb-8">
+        {/* Top Bar with Mobile Hamburger */}
+        <header className="sticky top-0 z-30 bg-[var(--surface)] border-b border-[var(--border)] px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <IconButton
+              aria-label="Open admin menu"
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden"
+            >
+              <Menu size={20} />
+            </IconButton>
+            <div>
+              <div className="font-heading font-extrabold text-[19px] leading-tight">
+                {currentTitle}
+              </div>
+              <div className="text-[11px] text-[var(--muted)]">
+                Petogram Live Firestore Admin
+              </div>
+            </div>
           </div>
-        </div>
-      )}
 
-      {/* Main Content */}
-      <main className="p-4 flex flex-col gap-3 flex-1">
-        {loading ? (
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-[100px] w-full" />
-            <Skeleton className="h-[100px] w-full" />
-            <Skeleton className="h-[100px] w-full" />
+          <div className="flex items-center gap-2">
+            {section !== 'dashboard' && (
+              <div className="hidden md:flex relative items-center w-[280px]">
+                <Search
+                  size={16}
+                  className="absolute left-3.5 text-[var(--muted)] pointer-events-none"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={`Search ${currentTitle.toLowerCase()}...`}
+                  className="w-full h-[40px] pl-10 pr-4 rounded-full border border-[var(--border-strong)] bg-[var(--bg)] text-[13px] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+                />
+              </div>
+            )}
+            <IconButton
+              aria-label="Back to app"
+              onClick={() => navigate('/')}
+              title="Back to Petogram"
+              className="lg:hidden"
+            >
+              <ArrowLeft size={18} />
+            </IconButton>
           </div>
-        ) : section === 'dashboard' ? (
-          <>
-            <div className="grid grid-cols-2 gap-3">
+        </header>
+
+        {/* Mobile Search bar (shown on all data tabs) */}
+        {section !== 'dashboard' && (
+          <div className="px-4 pt-3 md:hidden">
+            <div className="relative flex items-center">
+              <Search
+                size={17}
+                className="absolute left-3.5 text-[var(--muted)] pointer-events-none"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`Search ${currentTitle.toLowerCase()}...`}
+                className="w-full h-[44px] pl-10 pr-4 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[14px] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Main Content */}
+        <main className="p-4 lg:p-6 flex flex-col gap-4 flex-1 max-w-[1400px] w-full mx-auto">
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              <Skeleton className="h-[110px] w-full" />
+              <Skeleton className="h-[110px] w-full" />
+              <Skeleton className="h-[110px] w-full" />
+            </div>
+          ) : section === 'dashboard' ? (
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {navItems
                 .filter((n) => n.key !== 'dashboard')
                 .map((item) => {
@@ -447,7 +525,8 @@ export function AdminScreen() {
               description="Users will appear here once they sign up in Firestore."
             />
           ) : (
-            filteredUsers.map((u) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {filteredUsers.map((u) => (
               <div
                 key={u.uid}
                 className="bg-[var(--surface)] rounded-[16px] p-3.5 border border-[var(--border)] flex flex-col gap-2"
@@ -493,7 +572,8 @@ export function AdminScreen() {
                   </Button>
                 </div>
               </div>
-            ))
+              ))}
+            </div>
           )
         ) : section === 'pets' ? (
           filteredPets.length === 0 ? (
@@ -503,7 +583,8 @@ export function AdminScreen() {
               description="Pet profiles created by users will appear here."
             />
           ) : (
-            filteredPets.map((p) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {filteredPets.map((p) => (
               <div
                 key={p.id}
                 className="bg-[var(--surface)] rounded-[16px] p-3.5 border border-[var(--border)] flex flex-col gap-2"
@@ -540,7 +621,8 @@ export function AdminScreen() {
                   </Button>
                 </div>
               </div>
-            ))
+              ))}
+            </div>
           )
         ) : section === 'posts' ? (
           filteredPosts.length === 0 ? (
@@ -550,7 +632,8 @@ export function AdminScreen() {
               description="Posts and reels published to Firestore will appear here."
             />
           ) : (
-            filteredPosts.map((post) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {filteredPosts.map((post) => (
               <div
                 key={post.id}
                 className="bg-[var(--surface)] rounded-[16px] p-3.5 border border-[var(--border)] flex flex-col gap-2"
@@ -592,7 +675,8 @@ export function AdminScreen() {
                   </Button>
                 </div>
               </div>
-            ))
+              ))}
+            </div>
           )
         ) : section === 'stories' ? (
           filteredStories.length === 0 ? (
@@ -602,7 +686,8 @@ export function AdminScreen() {
               description="Stories published to Firestore will appear here."
             />
           ) : (
-            filteredStories.map((st) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {filteredStories.map((st) => (
               <div
                 key={st.id}
                 className="bg-[var(--surface)] rounded-[16px] p-3.5 border border-[var(--border)] flex flex-col gap-2"
@@ -641,7 +726,8 @@ export function AdminScreen() {
                   </Button>
                 </div>
               </div>
-            ))
+              ))}
+            </div>
           )
         ) : section === 'lostfound' ? (
           filteredAlerts.length === 0 && filteredFound.length === 0 ? (
@@ -651,7 +737,7 @@ export function AdminScreen() {
               description="Lost alerts and found reports from Firestore will appear here."
             />
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {filteredAlerts.map((a) => (
                 <div
                   key={a.id}
@@ -731,7 +817,8 @@ export function AdminScreen() {
               description="User-submitted moderation reports will appear here."
             />
           ) : (
-            data.reports.map((r) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {data.reports.map((r) => (
               <div
                 key={r.id}
                 className="bg-[var(--surface)] rounded-[16px] p-3.5 border border-[var(--border)] flex flex-col gap-2"
@@ -774,7 +861,8 @@ export function AdminScreen() {
                   </Button>
                 </div>
               </div>
-            ))
+              ))}
+            </div>
           )
         ) : data.admins.length === 0 ? (
           <EmptyState
@@ -783,7 +871,8 @@ export function AdminScreen() {
             description="Admin signups will appear here."
           />
         ) : (
-          data.admins.map((adm) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {data.admins.map((adm) => (
             <div
               key={adm.uid}
               className="bg-[var(--surface)] rounded-[16px] p-3.5 border border-[var(--border)] flex flex-col gap-2"
@@ -824,11 +913,13 @@ export function AdminScreen() {
                 </Button>
               </div>
             </div>
-          ))
+            ))}
+          </div>
         )}
-      </main>
+        </main>
+      </div>
 
-      {/* Hamburger Slide-Over Drawer */}
+      {/* Hamburger Slide-Over Drawer (Mobile) */}
       <AnimatePresence>
         {drawerOpen && (
           <div className="fixed inset-0 z-50 flex">

@@ -11,7 +11,7 @@ import {
 } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { BottomNav } from '../components/layout/BottomNav';
-import { Skeleton } from '../components/ui';
+import { Skeleton, ToastHost } from '../components/ui';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { OnboardingScreen } from '../features/auth/screens/OnboardingScreen';
 import { WelcomeScreen } from '../features/auth/screens/WelcomeScreen';
@@ -92,6 +92,15 @@ function FullScreenLayout() {
     <AppShell hideNav>
       <Outlet />
     </AppShell>
+  );
+}
+
+function AdminLayout() {
+  return (
+    <div className="min-h-screen w-full bg-[var(--bg)] text-[var(--text)] flex flex-col">
+      <ToastHost />
+      <Outlet />
+    </div>
   );
 }
 
@@ -196,7 +205,7 @@ function AnimatedRoutes() {
 
           {/* Protected Admin Dashboard */}
           <Route element={<RequireAdmin />}>
-            <Route element={<FullScreenLayout />}>
+            <Route element={<AdminLayout />}>
               <Route path="/admin" element={<AdminScreen />} />
             </Route>
           </Route>

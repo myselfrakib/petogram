@@ -121,13 +121,26 @@ export function ExploreScreen() {
                 key={post.id}
                 type="button"
                 onClick={() =>
-                  navigate(post.type === 'reel' ? '/reels' : `/p/${post.id}`)
+                  navigate(
+                    post.type === 'reel' || post.media[0]?.mediaType === 'video'
+                      ? `/reels?id=${post.id}`
+                      : `/p/${post.id}`
+                  )
                 }
                 style={{ backgroundColor: post.media[0]?.bgColor || '#E9C9A8' }}
                 className="relative aspect-square overflow-hidden rounded-[8px] cursor-pointer group"
               >
                 {post.media[0]?.mediaType === 'video' ? (
-                  <ReelVideo src={post.media[0].url} />
+                  <>
+                    <ReelVideo src={post.media[0].url} />
+                    {post.caption && (
+                      <div className="absolute inset-x-0 bottom-[3px] bg-gradient-to-t from-black/80 via-black/40 to-transparent px-1.5 pt-4 pb-1.5 text-left pointer-events-none">
+                        <p className="text-[11px] leading-tight text-white font-medium line-clamp-2">
+                          {post.caption}
+                        </p>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <img
                     src={post.media[0]?.url}

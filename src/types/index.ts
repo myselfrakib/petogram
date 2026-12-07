@@ -94,6 +94,8 @@ export interface StoryItem {
   createdAt: string;
   expiresAt: string;
   viewed?: boolean;
+  likedByMe?: boolean;
+  likeCount?: number;
 }
 
 export interface Sighting {

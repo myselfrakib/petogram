@@ -85,6 +85,7 @@ interface AppState {
   stories: StoryItem[];
   addStory: (story: StoryItem) => void;
   markStoryViewed: (storyId: string) => void;
+  toggleStoryLike: (storyId: string) => void;
 
   lostAlerts: LostAlert[];
   foundReports: FoundReport[];
@@ -343,6 +344,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       stories: s.stories.map((st) =>
         st.id === storyId ? { ...st, viewed: true } : st
       ),
+    })),
+  toggleStoryLike: (storyId) =>
+    set((s) => ({
+      stories: s.stories.map((st) => {
+        if (st.id !== storyId) return st;
+        const nextLiked = !st.likedByMe;
+        return {
+          ...st,
+          likedByMe: nextLiked,
+          likeCount: Math.max(0, (st.likeCount || 0) + (nextLiked ? 1 : -1)),
+        };
+      }),
     })),
 
   lostAlerts: [],

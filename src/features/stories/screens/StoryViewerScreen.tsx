@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Pause, Play, Send, X } from 'lucide-react';
+import { Heart, Pause, Play, Send, X } from 'lucide-react';
 import { Avatar, Input } from '../../../components/ui';
 import { useAppStore } from '../../../store/useAppStore';
 
@@ -9,6 +10,7 @@ export function StoryViewerScreen() {
   const navigate = useNavigate();
   const stories = useAppStore((s) => s.stories);
   const markStoryViewed = useAppStore((s) => s.markStoryViewed);
+  const toggleStoryLike = useAppStore((s) => s.toggleStoryLike);
   const showToast = useAppStore((s) => s.showToast);
 
   const foundIdx = stories.findIndex(
@@ -18,6 +20,7 @@ export function StoryViewerScreen() {
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [reply, setReply] = useState('');
+  const [heartBurst, setHeartBurst] = useState(false);
 
   const story = stories[idx];
   const storyId = story?.id;
@@ -50,6 +53,17 @@ export function StoryViewerScreen() {
     }, 100);
     return () => clearInterval(timer);
   }, [paused, idx, stories.length, navigate, storyId]);
+
+  const triggerLike = (onlyIfUnliked = false) => {
+    if (!story) return;
+    if (!onlyIfUnliked || !story.likedByMe) {
+      toggleStoryLike(story.id);
+    }
+    if (!story.likedByMe || onlyIfUnliked) {
+      setHeartBurst(true);
+      setTimeout(() => setHeartBurst(false), 650);
+    }
+  };
 
   if (!story) {
     return (
@@ -117,8 +131,9 @@ export function StoryViewerScreen() {
         </div>
       </div>
 
-      {/* Story media (hold to pause, tap left/right to navigate) */}
+      {/* Story media (hold to pause, double-tap to like, tap left/right to navigate) */}
       <div
+        onDoubleClick={() => triggerLike(true)}
         onPointerDown={() => setPaused(true)}
         onPointerUp={() => setPaused(false)}
         onPointerCancel={() => setPaused(false)}
@@ -155,6 +170,25 @@ export function StoryViewerScreen() {
           }
           className="absolute inset-y-0 right-0 w-1/3 cursor-pointer bg-transparent border-0"
         />
+
+        <AnimatePresence>
+          {heartBurst && (
+            <motion.div
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1.35, opacity: 1 }}
+              exit={{ scale: 1.7, opacity: 0 }}
+              transition={{ duration: 0.45 }}
+              className="absolute inset-0 flex items-center justify-center pointer-events-none"
+            >
+              <Heart
+                size={84}
+                fill="#FF5A66"
+                className="text-[#FF5A66] drop-shadow-xl"
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {story.caption && (
           <div className="absolute bottom-4 inset-x-4 bg-black/55 backdrop-blur-sm rounded-[14px] px-4 py-2.5 text-[14px] pointer-events-none">
             {story.caption}
@@ -162,7 +196,7 @@ export function StoryViewerScreen() {
         )}
       </div>
 
-      {/* Reply bar */}
+      {/* Reply + Instagram-style Like Heart bar */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -180,6 +214,19 @@ export function StoryViewerScreen() {
             className="bg-white/15 border-white/20 text-white placeholder:text-white/60"
           />
         </div>
+        <motion.button
+          type="button"
+          whileTap={{ scale: 1.25 }}
+          aria-label={story.likedByMe ? 'Unlike story' : 'Like story'}
+          onClick={() => triggerLike(false)}
+          className="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center cursor-pointer shrink-0"
+        >
+          <Heart
+            size={22}
+            fill={story.likedByMe ? '#FF5A66' : 'none'}
+            className={story.likedByMe ? 'text-[#FF5A66]' : 'text-white'}
+          />
+        </motion.button>
         <button
           type="submit"
           aria-label="Send reply"

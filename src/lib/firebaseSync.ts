@@ -1,12 +1,14 @@
 import {
   collection,
   doc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
   query,
   setDoc,
   updateDoc,
+  where,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadString } from 'firebase/storage';
@@ -38,6 +40,34 @@ export async function uploadMediaDataUrl(
   }
 }
 
+export async function syncAvatarAcrossContent(
+  authorId: string,
+  newAvatarUrl: string
+) {
+  if (!authorId) return;
+  try {
+    const storiesSnap = await getDocs(
+      query(collection(db, 'stories'), where('petId', '==', authorId))
+    );
+    await Promise.all(
+      storiesSnap.docs.map((d) =>
+        updateDoc(doc(db, 'stories', d.id), { avatar: newAvatarUrl })
+      )
+    );
+
+    const postsSnap = await getDocs(
+      query(collection(db, 'posts'), where('petId', '==', authorId))
+    );
+    await Promise.all(
+      postsSnap.docs.map((d) =>
+        updateDoc(doc(db, 'posts', d.id), { petAvatar: newAvatarUrl })
+      )
+    );
+  } catch (err) {
+    console.warn('Firestore syncAvatarAcrossContent skipped:', err);
+  }
+}
+
 export async function saveOwnerToFirestore(owner: OwnerProfile) {
   try {
     const photoUrl = owner.photo
@@ -56,6 +86,7 @@ export async function saveOwnerToFirestore(owner: OwnerProfile) {
       },
       { merge: true }
     );
+    await syncAvatarAcrossContent(owner.uid, photoUrl);
   } catch (err) {
     console.warn('Firestore saveOwner skipped:', err);
   }
@@ -63,15 +94,18 @@ export async function saveOwnerToFirestore(owner: OwnerProfile) {
 
 export async function savePetToFirestore(pet: PetProfile) {
   try {
-    const avatarUrl = await uploadMediaDataUrl(
-      `pets/${pet.ownerId}/${pet.id}/avatar.jpg`,
-      pet.avatar
-    );
+    const avatarUrl = pet.avatar
+      ? await uploadMediaDataUrl(
+          `pets/${pet.ownerId}/${pet.id}/avatar.jpg`,
+          pet.avatar
+        )
+      : '';
     await setDoc(
       doc(db, 'pets', pet.id),
       { ...pet, avatar: avatarUrl },
       { merge: true }
     );
+    await syncAvatarAcrossContent(pet.id, avatarUrl);
   } catch (err) {
     console.warn('Firestore savePet skipped:', err);
   }
@@ -104,9 +138,16 @@ export async function saveStoryToFirestore(story: StoryItem) {
       `stories/${story.petId}/${story.id}.jpg`,
       story.mediaUrl
     );
+    const avatarUrl = story.avatar
+      ? await uploadMediaDataUrl(
+          `stories/${story.petId}/${story.id}_avatar.jpg`,
+          story.avatar
+        )
+      : '';
     await setDoc(doc(db, 'stories', story.id), {
       ...story,
       mediaUrl,
+      avatar: avatarUrl,
       createdAtMs: Date.now(),
     });
   } catch (err) {

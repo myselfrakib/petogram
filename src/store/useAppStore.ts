@@ -203,7 +203,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => {
       const nextOwner = { ...s.owner, ...patch };
       void saveOwnerToFirestore(nextOwner);
-      return { owner: nextOwner };
+      const photoUpdated = patch.photo !== undefined;
+      return {
+        owner: nextOwner,
+        stories: photoUpdated
+          ? s.stories.map((st) =>
+              st.petId === nextOwner.uid ? { ...st, avatar: nextOwner.photo } : st
+            )
+          : s.stories,
+        posts: photoUpdated
+          ? s.posts.map((p) =>
+              p.petId === nextOwner.uid ? { ...p, petAvatar: nextOwner.photo } : p
+            )
+          : s.posts,
+      };
     }),
 
   pets: [],
@@ -228,7 +241,20 @@ export const useAppStore = create<AppState>((set, get) => ({
       );
       const target = updated.find((p) => p.id === petId);
       if (target) void savePetToFirestore(target);
-      return { pets: updated };
+      const avatarUpdated = patch.avatar !== undefined;
+      return {
+        pets: updated,
+        stories: avatarUpdated && target
+          ? s.stories.map((st) =>
+              st.petId === petId ? { ...st, avatar: target.avatar } : st
+            )
+          : s.stories,
+        posts: avatarUpdated && target
+          ? s.posts.map((p) =>
+              p.petId === petId ? { ...p, petAvatar: target.avatar } : p
+            )
+          : s.posts,
+      };
     }),
 
   posts: [],

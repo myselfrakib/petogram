@@ -8,6 +8,8 @@ import { PostCard } from '../components/PostCard';
 
 export function HomeScreen() {
   const navigate = useNavigate();
+  const owner = useAppStore((s) => s.owner);
+  const pets = useAppStore((s) => s.pets);
   const stories = useAppStore((s) => s.stories);
   const posts = useAppStore((s) => s.posts);
   const blockedHandles = useAppStore((s) => s.blockedHandles);
@@ -39,15 +41,21 @@ export function HomeScreen() {
           label="Your story"
           onClick={() => navigate('/create?type=story')}
         />
-        {stories.map((st) => (
-          <StoryRing
-            key={st.id}
-            src={st.avatar}
-            label={st.petName}
-            viewed={st.viewed}
-            onClick={() => navigate(`/stories/${st.id}`)}
-          />
-        ))}
+        {stories.map((st) => {
+          const liveAvatar =
+            st.petId === owner.uid
+              ? owner.photo
+              : pets.find((p) => p.id === st.petId)?.avatar ?? st.avatar;
+          return (
+            <StoryRing
+              key={st.id}
+              src={liveAvatar}
+              label={st.petName}
+              viewed={st.viewed}
+              onClick={() => navigate(`/stories/${st.id}`)}
+            />
+          );
+        })}
       </div>
 
       {/* Lost nearby banner */}

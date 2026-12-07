@@ -8,6 +8,8 @@ import { useAppStore } from '../../../store/useAppStore';
 export function StoryViewerScreen() {
   const { petId: storyOrPetId } = useParams();
   const navigate = useNavigate();
+  const owner = useAppStore((s) => s.owner);
+  const pets = useAppStore((s) => s.pets);
   const stories = useAppStore((s) => s.stories);
   const markStoryViewed = useAppStore((s) => s.markStoryViewed);
   const toggleStoryLike = useAppStore((s) => s.toggleStoryLike);
@@ -25,6 +27,11 @@ export function StoryViewerScreen() {
   const story = stories[idx];
   const storyId = story?.id;
   const storyViewed = story?.viewed;
+  const liveStoryAvatar = story
+    ? story.petId === owner.uid
+      ? owner.photo
+      : pets.find((p) => p.id === story.petId)?.avatar ?? story.avatar
+    : '';
 
   useEffect(() => {
     if (storyId && !storyViewed) {
@@ -107,7 +114,7 @@ export function StoryViewerScreen() {
           onClick={() => navigate(`/pet/${story.petId}`)}
           className="flex items-center gap-2.5 text-left cursor-pointer"
         >
-          <Avatar src={story.avatar} alt={story.petName} size={36} />
+          <Avatar src={liveStoryAvatar} alt={story.petName} size={36} />
           <div>
             <div className="font-semibold text-[14px] hover:underline">
               {story.petHandle}

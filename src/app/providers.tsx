@@ -85,7 +85,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 name: uData.name || user.displayName || '',
                 username: uData.username || '',
                 city: uData.city || 'Kolkata',
-                photo: uData.photo || user.photoURL || '',
+                photo: uData.photo || '',
+                bio: uData.bio || '',
                 alertRadiusKm: uData.alertRadiusKm || 5,
               });
             }

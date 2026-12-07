@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { WifiOff, RefreshCw, X } from 'lucide-react';
+import { User, WifiOff, RefreshCw, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -196,7 +196,7 @@ export function Avatar({
   src,
   alt,
   size = 40,
-  bgColor = '#E9C9A8',
+  bgColor = 'var(--surface-subtle)',
 }: {
   src?: string;
   alt: string;
@@ -206,7 +206,7 @@ export function Avatar({
   return (
     <div
       style={{ width: size, height: size, backgroundColor: bgColor }}
-      className="rounded-full overflow-hidden shrink-0 flex items-center justify-center"
+      className="rounded-full overflow-hidden shrink-0 flex items-center justify-center border border-[var(--border)]"
     >
       {src ? (
         <img
@@ -216,9 +216,11 @@ export function Avatar({
           loading="lazy"
         />
       ) : (
-        <span className="font-heading font-extrabold text-[#221C18]">
-          {alt.slice(0, 1).toUpperCase()}
-        </span>
+        <User
+          size={Math.max(16, Math.round(size * 0.5))}
+          className="text-[var(--muted)]"
+          aria-label={alt}
+        />
       )}
     </div>
   );

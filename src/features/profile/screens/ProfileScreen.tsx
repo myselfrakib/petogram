@@ -71,6 +71,7 @@ export function ProfileScreen() {
   const [addPetOpen, setAddPetOpen] = useState(false);
 
   const [ownerNameInput, setOwnerNameInput] = useState(owner.name);
+  const [ownerBioInput, setOwnerBioInput] = useState(owner.bio || '');
   const [ownerCityInput, setOwnerCityInput] = useState(owner.city);
   const [ownerPhotoInput, setOwnerPhotoInput] = useState(owner.photo);
 
@@ -282,7 +283,7 @@ export function ProfileScreen() {
       <div className="flex items-center gap-5 px-4 py-1">
         <div className="w-[84px] h-[84px] rounded-full p-[3px] border-[3px] border-[var(--primary)] shrink-0">
           <Avatar
-            src={owner.photo || pets[0]?.avatar}
+            src={owner.photo}
             alt={owner.name || 'Owner'}
             size={72}
           />
@@ -312,6 +313,7 @@ export function ProfileScreen() {
       {/* Owner Info */}
       <div className="px-4 py-3 text-[14px] leading-relaxed">
         <div className="font-bold">{owner.name || 'Pet Parent'}</div>
+        {owner.bio && <div className="mt-0.5">{owner.bio}</div>}
         <div className="text-[var(--muted)]">
           {owner.city || 'Kolkata'} · {pets.length}{' '}
           {pets.length === 1 ? 'pet' : 'pets'}
@@ -324,6 +326,7 @@ export function ProfileScreen() {
           variant="secondary"
           onClick={() => {
             setOwnerNameInput(owner.name);
+            setOwnerBioInput(owner.bio || '');
             setOwnerCityInput(owner.city);
             setOwnerPhotoInput(owner.photo);
             setEditOwnerOpen(true);
@@ -516,6 +519,12 @@ export function ProfileScreen() {
             onChange={(e) => setOwnerNameInput(e.target.value)}
           />
           <Input
+            label="Bio"
+            value={ownerBioInput}
+            onChange={(e) => setOwnerBioInput(e.target.value)}
+            placeholder="About you and your pets..."
+          />
+          <Input
             label="City"
             value={ownerCityInput}
             onChange={(e) => setOwnerCityInput(e.target.value)}
@@ -525,8 +534,9 @@ export function ProfileScreen() {
             onClick={() => {
               updateOwner({
                 name: ownerNameInput.trim() || owner.name,
+                bio: ownerBioInput.trim(),
                 city: ownerCityInput.trim() || owner.city,
-                photo: ownerPhotoInput || owner.photo,
+                photo: ownerPhotoInput,
               });
               showToast('Profile updated', 'success');
               setEditOwnerOpen(false);

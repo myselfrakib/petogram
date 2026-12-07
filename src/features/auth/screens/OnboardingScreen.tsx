@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, MapPin, Bell } from 'lucide-react';
-import { Button, Input } from '../../../components/ui';
+import { Bell, Camera, CheckCircle2, MapPin } from 'lucide-react';
+import { Avatar, Button, Input } from '../../../components/ui';
 import { auth } from '../../../lib/firebase';
+import { compressImage } from '../../../lib/media';
 import { useAppStore } from '../../../store/useAppStore';
 import type { Species } from '../../../types';
 
@@ -21,9 +22,12 @@ export function OnboardingScreen() {
     auth.currentUser?.displayName || ''
   );
   const [username, setUsername] = useState('');
+  const [ownerPhoto, setOwnerPhoto] = useState('');
+  const [ownerBio, setOwnerBio] = useState('');
   const [city, setCity] = useState('Kolkata');
 
   const [petName, setPetName] = useState('');
+  const [petPhoto, setPetPhoto] = useState('');
   const [species, setSpecies] = useState<Species>('Dog');
   const [breed, setBreed] = useState('');
   const [sex, setSex] = useState<'Male' | 'Female'>('Male');
@@ -34,12 +38,29 @@ export function OnboardingScreen() {
     username.trim().length >= 3 &&
     !TAKEN_USERNAMES.includes(username.trim().toLowerCase());
 
+  const handlePickPhoto = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onDone: (url: string) => void
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const compressed = await compressImage(file, 1600);
+      onDone(compressed.dataUrl);
+    } catch {
+      showToast('Could not read selected photo', 'alert');
+    }
+  };
+
   const handleSaveOwner = () => {
     if (!isUsernameFree) return;
     updateOwner({
       uid: auth.currentUser?.uid || owner.uid,
       name: ownerName.trim(),
       username: username.trim(),
+      photo: ownerPhoto,
+      bio: ownerBio.trim(),
       city: city.trim() || 'Kolkata',
       phone: auth.currentUser?.phoneNumber || owner.phone,
     });
@@ -62,7 +83,7 @@ export function OnboardingScreen() {
         vaccinated,
         bio: `${breed || species} in ${city}`,
         city,
-        avatar: '',
+        avatar: petPhoto,
         accentBg: '#E9C9A8',
         postsCount: 0,
         followersCount: 0,
@@ -73,6 +94,7 @@ export function OnboardingScreen() {
     }
     if (addAnother) {
       setPetName('');
+      setPetPhoto('');
       setBreed('');
       setColour('');
     } else {
@@ -92,20 +114,52 @@ export function OnboardingScreen() {
       </div>
 
       {step === 'owner' && (
-        <div className="flex flex-col gap-4 flex-1">
+        <div className="flex flex-col gap-3.5 flex-1">
           <h1 className="font-heading font-extrabold text-[26px]">
-            Create owner account
+            Create your profile
           </h1>
+
+          <div className="flex items-center gap-3.5">
+            <Avatar
+              src={ownerPhoto}
+              alt={ownerName || 'Profile'}
+              size={64}
+            />
+            <div className="flex flex-col gap-1">
+              <label className="min-h-[40px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border-strong)] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer">
+                <Camera size={15} />{' '}
+                {ownerPhoto ? 'Change photo' : 'Upload photo (optional)'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handlePickPhoto(e, setOwnerPhoto)}
+                  className="hidden"
+                />
+              </label>
+              {ownerPhoto && (
+                <button
+                  type="button"
+                  onClick={() => setOwnerPhoto('')}
+                  className="text-left text-[12px] text-[var(--muted)] underline cursor-pointer"
+                >
+                  Remove photo
+                </button>
+              )}
+            </div>
+          </div>
+
           <Input
             label="Your name"
             value={ownerName}
             onChange={(e) => setOwnerName(e.target.value)}
+            placeholder="e.g. Rakib"
           />
           <div>
             <Input
               label="Unique username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              placeholder="e.g. rakib_kolkata"
             />
             <div className="mt-1 text-[12px] flex items-center gap-1">
               {isUsernameFree ? (
@@ -114,17 +168,31 @@ export function OnboardingScreen() {
                 </span>
               ) : (
                 <span className="text-[var(--alert)] font-medium">
-                  Username unavailable or too short
+                  Enter at least 3 characters
                 </span>
               )}
             </div>
           </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[14px] font-semibold text-[var(--text)]">
+              Bio (optional)
+            </label>
+            <textarea
+              rows={2}
+              value={ownerBio}
+              onChange={(e) => setOwnerBio(e.target.value)}
+              placeholder="Tell neighbours a little about you and your pets..."
+              className="w-full rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            />
+          </div>
+
           <Input
             label="City"
             value={city}
             onChange={(e) => setCity(e.target.value)}
           />
-          <div className="mt-auto">
+          <div className="mt-auto pt-2">
             <Button
               fullWidth
               disabled={!isUsernameFree || !ownerName.trim()}
@@ -141,6 +209,21 @@ export function OnboardingScreen() {
           <h1 className="font-heading font-extrabold text-[26px]">
             Create pet profile
           </h1>
+
+          <div className="flex items-center gap-3.5">
+            <Avatar src={petPhoto} alt={petName || 'Pet'} size={60} />
+            <label className="min-h-[40px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border-strong)] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer">
+              <Camera size={15} />{' '}
+              {petPhoto ? 'Change pet photo' : 'Pet photo (optional)'}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handlePickPhoto(e, setPetPhoto)}
+                className="hidden"
+              />
+            </label>
+          </div>
+
           <Input
             label="Pet name"
             value={petName}
@@ -272,4 +355,3 @@ export function OnboardingScreen() {
     </div>
   );
 }
-

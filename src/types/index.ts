@@ -5,6 +5,7 @@ export interface OwnerProfile {
   name: string;
   username: string;
   photo: string;
+  bio?: string;
   city: string;
   phone?: string;
   alertRadiusKm: number;

@@ -40,12 +40,16 @@ export async function uploadMediaDataUrl(
 
 export async function saveOwnerToFirestore(owner: OwnerProfile) {
   try {
+    const photoUrl = owner.photo
+      ? await uploadMediaDataUrl(`users/${owner.uid}/avatar`, owner.photo)
+      : '';
     await setDoc(
       doc(db, 'users', owner.uid),
       {
         name: owner.name,
         username: owner.username,
-        photo: owner.photo,
+        photo: photoUrl,
+        bio: owner.bio || '',
         city: owner.city,
         alertRadiusKm: owner.alertRadiusKm,
         acceptedTerms: owner.acceptedTerms,

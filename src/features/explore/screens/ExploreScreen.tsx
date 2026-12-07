@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Play, Search, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Chip, ListStateGate } from '../../../components/ui';
+import { ReelVideo } from '../../../components/ui/ReelVideo';
 import { useAppStore } from '../../../store/useAppStore';
 import type { Species } from '../../../types';
 
@@ -125,12 +126,16 @@ export function ExploreScreen() {
                 style={{ backgroundColor: post.media[0]?.bgColor || '#E9C9A8' }}
                 className="relative aspect-square overflow-hidden rounded-[8px] cursor-pointer group"
               >
-                <img
-                  src={post.media[0]?.url}
-                  alt={post.caption}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  loading="lazy"
-                />
+                {post.media[0]?.mediaType === 'video' ? (
+                  <ReelVideo src={post.media[0].url} />
+                ) : (
+                  <img
+                    src={post.media[0]?.url}
+                    alt={post.caption}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    loading="lazy"
+                  />
+                )}
                 {post.type === 'reel' && (
                   <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/55 text-white flex items-center justify-center">
                     <Play size={12} fill="currentColor" />

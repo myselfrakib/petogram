@@ -5,11 +5,10 @@ import {
   MessageCircle,
   PawPrint,
   Share2,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../../../components/ui';
+import { ReelVideo } from '../../../components/ui/ReelVideo';
 import { useAppStore } from '../../../store/useAppStore';
 
 export function ReelsScreen() {
@@ -22,7 +21,6 @@ export function ReelsScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const reels = posts.filter((p) => p.type === 'reel');
-  const [muted, setMuted] = useState(true);
   const [idx, setIdx] = useState(0);
 
   const current = reels[idx] || posts[0];
@@ -42,24 +40,23 @@ export function ReelsScreen() {
           <ArrowLeft size={20} />
         </button>
         <span className="font-heading font-extrabold text-[18px]">Reels</span>
-        <button
-          type="button"
-          onClick={() => setMuted((m) => !m)}
-          className="w-11 h-11 rounded-full bg-black/45 flex items-center justify-center cursor-pointer"
-          aria-label="Toggle sound"
-        >
-          {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-        </button>
+        <div className="w-11" />
       </div>
 
       {/* Visual vertical reel frame */}
       <div className="flex-1 relative overflow-hidden">
-        <img
-          src={current.media[0]?.url}
-          alt={current.caption}
-          className="w-full h-full object-cover min-h-screen"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30" />
+        {current.media[0]?.mediaType === 'video' ? (
+          <div className="w-full h-full min-h-screen">
+            <ReelVideo src={current.media[0].url} />
+          </div>
+        ) : (
+          <img
+            src={current.media[0]?.url}
+            alt={current.caption}
+            className="w-full h-full object-cover min-h-screen"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30 pointer-events-none" />
 
         {/* Right action column */}
         <div className="absolute right-3 bottom-24 flex flex-col items-center gap-4 z-20">

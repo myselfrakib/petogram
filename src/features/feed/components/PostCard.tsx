@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, BottomSheet, Button, Input } from '../../../components/ui';
+import { ReelVideo } from '../../../components/ui/ReelVideo';
 import { shareContent } from '../../../lib/native';
 import { useAppStore } from '../../../store/useAppStore';
 import type { PostItem } from '../../../types';
@@ -136,12 +137,7 @@ export function PostCard({ post }: { post: PostItem }) {
                 className="w-full h-full shrink-0"
               >
                 {item.mediaType === 'video' ? (
-                  <video
-                    src={item.url}
-                    controls
-                    playsInline
-                    className="w-full h-full object-cover"
-                  />
+                  <ReelVideo src={item.url} />
                 ) : (
                   <img
                     src={item.url}

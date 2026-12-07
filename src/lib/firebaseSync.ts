@@ -11,7 +11,7 @@ import {
   where,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadString } from 'firebase/storage';
+import { getDownloadURL, ref, uploadBytes, uploadString } from 'firebase/storage';
 import { db, storage } from './firebase';
 import type {
   FoundReport,
@@ -27,6 +27,20 @@ export async function uploadMediaDataUrl(
   storagePath: string,
   urlOrDataUrl: string
 ): Promise<string> {
+  if (urlOrDataUrl.startsWith('blob:')) {
+    try {
+      const res = await fetch(urlOrDataUrl);
+      const blob = await res.blob();
+      const fileRef = ref(storage, storagePath);
+      await uploadBytes(fileRef, blob, {
+        contentType: blob.type || 'video/mp4',
+      });
+      return await getDownloadURL(fileRef);
+    } catch (err) {
+      console.warn('Storage blob upload fallback:', err);
+      return urlOrDataUrl;
+    }
+  }
   if (!urlOrDataUrl.startsWith('data:')) {
     return urlOrDataUrl;
   }
@@ -114,13 +128,16 @@ export async function savePetToFirestore(pet: PetProfile) {
 export async function savePostToFirestore(post: PostItem) {
   try {
     const uploadedMedia = await Promise.all(
-      post.media.map(async (m, idx) => ({
-        ...m,
-        url: await uploadMediaDataUrl(
-          `posts/${post.ownerId}/${post.id}/media_${idx}.jpg`,
-          m.url
-        ),
-      }))
+      post.media.map(async (m, idx) => {
+        const ext = m.mediaType === 'video' ? 'mp4' : 'jpg';
+        return {
+          ...m,
+          url: await uploadMediaDataUrl(
+            `posts/${post.ownerId}/${post.id}/media_${idx}.${ext}`,
+            m.url
+          ),
+        };
+      })
     );
     await setDoc(doc(db, 'posts', post.id), {
       ...post,
@@ -134,8 +151,9 @@ export async function savePostToFirestore(post: PostItem) {
 
 export async function saveStoryToFirestore(story: StoryItem) {
   try {
+    const ext = story.mediaType === 'video' ? 'mp4' : 'jpg';
     const mediaUrl = await uploadMediaDataUrl(
-      `stories/${story.petId}/${story.id}.jpg`,
+      `stories/${story.petId}/${story.id}.${ext}`,
       story.mediaUrl
     );
     const avatarUrl = story.avatar

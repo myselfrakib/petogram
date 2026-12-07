@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export function ReelVideo({
   src,
@@ -11,6 +11,13 @@ export function ReelVideo({
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = true;
+    v.play().catch(() => {});
+  }, [src]);
 
   const handleTimeUpdate = () => {
     const v = videoRef.current;
@@ -37,6 +44,14 @@ export function ReelVideo({
         muted
         loop
         playsInline
+        preload="auto"
+        onLoadedData={() => {
+          const v = videoRef.current;
+          if (v) {
+            v.muted = true;
+            v.play().catch(() => {});
+          }
+        }}
         onTimeUpdate={handleTimeUpdate}
         className="w-full h-full object-cover"
       />

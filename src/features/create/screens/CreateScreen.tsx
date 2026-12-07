@@ -6,18 +6,14 @@ import {
   Camera,
   Film,
   Image as ImageIcon,
+  Plus,
   Sparkles,
+  Upload,
   X,
 } from 'lucide-react';
 import { Button, Chip, IconButton, Input } from '../../../components/ui';
 import { compressImage, validateVideoDuration } from '../../../lib/media';
 import { useAppStore } from '../../../store/useAppStore';
-
-const PRESET_PHOTOS = [
-  'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&auto=format&fit=crop',
-];
 
 const FILTERS = [
   { name: 'Original', css: '' },
@@ -46,19 +42,18 @@ export function CreateScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const [kind, setKind] = useState<'post' | 'reel' | 'story' | null>(initialType);
+  const [stage, setStage] = useState<'pick' | 'details'>('pick');
   const [postAsPet, setPostAsPet] = useState(false);
   const [selectedPetId, setSelectedPetId] = useState(activePetId);
   const [isStray, setIsStray] = useState(false);
   const [openForAdoption, setOpenForAdoption] = useState(false);
-  const [mediaItems, setMediaItems] = useState<DraftMedia[]>([
-    { url: PRESET_PHOTOS[0], mediaType: 'image' },
-  ]);
+  const [mediaItems, setMediaItems] = useState<DraftMedia[]>([]);
   const [previewIdx, setPreviewIdx] = useState(0);
   const [crop, setCrop] = useState<'1:1' | '4:5'>('4:5');
   const [filterIdx, setFilterIdx] = useState(0);
   const [caption, setCaption] = useState('');
-  const [location, setLocation] = useState('Salt Lake, Kolkata');
-  const [tagsInput, setTagsInput] = useState('#kolkatapets');
+  const [location, setLocation] = useState('');
+  const [tagsInput, setTagsInput] = useState('');
 
   const pet = pets.find((p) => p.id === selectedPetId) || pets[0];
   const activeMedia = mediaItems[previewIdx] || mediaItems[0];
@@ -111,10 +106,14 @@ export function CreateScreen() {
         return next;
       });
     }
-    showToast(`Added ${added.length} item(s)`);
   };
 
   const handlePublish = () => {
+    if (mediaItems.length === 0 || !activeMedia) {
+      showToast('Please select a photo or video first', 'alert');
+      return;
+    }
+
     const authorId = postAsPet && pet ? pet.id : owner.uid;
     const authorHandle = postAsPet && pet ? pet.handle : owner.username;
     const authorName = postAsPet && pet ? pet.name : owner.name;
@@ -133,7 +132,7 @@ export function CreateScreen() {
         bgColor: authorAccent,
         mediaUrl: activeMedia.url,
         mediaType: activeMedia.mediaType,
-        caption: caption || `${authorName} shared a moment`,
+        caption: caption.trim(),
         createdAt: 'Just now',
         expiresAt: '24h left',
       });
@@ -155,17 +154,17 @@ export function CreateScreen() {
       petName: authorName,
       petAvatar: authorAvatar,
       species: authorSpecies,
-      location,
+      location: location.trim() || owner.city,
       type: kind === 'reel' ? 'reel' : 'post',
       media: mediaItems.map((m) => ({
         url: m.url,
         mediaType: m.mediaType,
-        alt: caption || `${authorName} post`,
+        alt: caption.trim() || `${authorName} post`,
         bgColor: authorAccent,
       })),
       isStray,
       openForAdoption,
-      caption: caption || `Shared by ${authorName}`,
+      caption: caption.trim(),
       tags,
       likeCount: 0,
       commentCount: 0,
@@ -180,20 +179,69 @@ export function CreateScreen() {
     navigate('/');
   };
 
+  const handleBack = () => {
+    if (kind && stage === 'details') {
+      setStage('pick');
+      return;
+    }
+    if (kind && !initialType) {
+      setKind(null);
+      setMediaItems([]);
+      setStage('pick');
+      return;
+    }
+    navigate(-1);
+  };
+
   return (
-    <div className="flex flex-col gap-4 p-4 pb-8">
-      <div className="flex items-center gap-3">
-        <IconButton aria-label="Back" onClick={() => navigate(-1)}>
-          <ArrowLeft size={20} />
-        </IconButton>
-        <h1 className="font-heading font-extrabold text-[22px]">Create</h1>
+    <div className="flex flex-col gap-4 p-4 pb-8 min-h-screen">
+      {/* Instagram-style top bar */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <IconButton aria-label="Back" onClick={handleBack}>
+            <ArrowLeft size={20} />
+          </IconButton>
+          <h1 className="font-heading font-extrabold text-[20px]">
+            {!kind
+              ? 'Create'
+              : kind === 'story'
+              ? 'New story'
+              : kind === 'reel'
+              ? 'New reel'
+              : 'New post'}
+          </h1>
+        </div>
+
+        {kind && stage === 'pick' && mediaItems.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setStage('details')}
+            className="min-h-[44px] px-4 rounded-full bg-[var(--primary)] text-[#221C18] font-semibold text-[14px] cursor-pointer"
+          >
+            Next
+          </button>
+        )}
+
+        {kind && stage === 'details' && (
+          <button
+            type="button"
+            onClick={handlePublish}
+            className="min-h-[44px] px-4 rounded-full bg-[var(--primary)] text-[#221C18] font-semibold text-[14px] cursor-pointer"
+          >
+            Share
+          </button>
+        )}
       </div>
 
       {!kind ? (
         <div className="grid grid-cols-2 gap-3 pt-2">
           <button
             type="button"
-            onClick={() => setKind('post')}
+            onClick={() => {
+              setKind('post');
+              setStage('pick');
+              setMediaItems([]);
+            }}
             className="bg-[var(--surface)] border border-[var(--border)] rounded-[16px] p-5 flex flex-col items-start gap-2 text-left cursor-pointer hover:border-[var(--primary)]"
           >
             <ImageIcon size={26} className="text-[var(--primary-text)]" />
@@ -205,7 +253,11 @@ export function CreateScreen() {
 
           <button
             type="button"
-            onClick={() => setKind('reel')}
+            onClick={() => {
+              setKind('reel');
+              setStage('pick');
+              setMediaItems([]);
+            }}
             className="bg-[var(--surface)] border border-[var(--border)] rounded-[16px] p-5 flex flex-col items-start gap-2 text-left cursor-pointer hover:border-[var(--primary)]"
           >
             <Film size={26} className="text-[var(--primary-text)]" />
@@ -217,7 +269,11 @@ export function CreateScreen() {
 
           <button
             type="button"
-            onClick={() => setKind('story')}
+            onClick={() => {
+              setKind('story');
+              setStage('pick');
+              setMediaItems([]);
+            }}
             className="bg-[var(--surface)] border border-[var(--border)] rounded-[16px] p-5 flex flex-col items-start gap-2 text-left cursor-pointer hover:border-[var(--primary)]"
           >
             <Sparkles size={26} className="text-[var(--primary-text)]" />
@@ -241,60 +297,118 @@ export function CreateScreen() {
             </div>
           </button>
         </div>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {/* Preview */}
-          <div
-            className={`w-full rounded-[16px] overflow-hidden bg-[var(--surface-subtle)] ${
-              crop === '1:1' ? 'aspect-square' : 'aspect-[4/5]'
-            }`}
-          >
-            {activeMedia.mediaType === 'video' ? (
-              <video
-                src={activeMedia.url}
-                controls
-                playsInline
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <img
-                src={activeMedia.url}
-                alt="Preview"
-                className={`w-full h-full object-cover ${FILTERS[filterIdx].css}`}
-              />
-            )}
-          </div>
+      ) : stage === 'pick' ? (
+        <div className="flex flex-col gap-4 flex-1">
+          {mediaItems.length === 0 ? (
+            <div className="flex-1 min-h-[360px] rounded-[20px] border-2 border-dashed border-[var(--border-strong)] bg-[var(--surface)] flex flex-col items-center justify-center gap-4 p-6 text-center">
+              <div className="w-16 h-16 rounded-full bg-[var(--surface-subtle)] flex items-center justify-center text-[var(--primary-text)]">
+                <Upload size={28} />
+              </div>
+              <div>
+                <div className="font-heading font-extrabold text-[18px]">
+                  Select {kind === 'story' ? 'a photo or video' : 'photos or videos'}
+                </div>
+                <p className="text-[13px] text-[var(--muted)] mt-1">
+                  {kind === 'story'
+                    ? 'Choose 1 photo or video (max 60s) from your device'
+                    : `Choose up to ${MAX_MEDIA} photos or videos (max 60s each)`}
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2.5">
+                <label className="min-h-[44px] px-5 rounded-full bg-[var(--primary)] text-[#221C18] font-semibold text-[14px] inline-flex items-center gap-2 cursor-pointer">
+                  <ImageIcon size={17} /> Choose from gallery
+                  <input
+                    type="file"
+                    accept={kind === 'reel' ? 'video/*,image/*' : 'image/*,video/*'}
+                    multiple={kind !== 'story'}
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                </label>
+                <label className="min-h-[44px] px-5 rounded-full bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text)] font-semibold text-[14px] inline-flex items-center gap-2 cursor-pointer">
+                  <Camera size={17} /> Camera
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    capture="environment"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Live Instagram-style Preview */}
+              <div
+                className={`w-full rounded-[16px] overflow-hidden bg-[#14110F] ${
+                  crop === '1:1' ? 'aspect-square' : 'aspect-[4/5]'
+                }`}
+              >
+                {activeMedia.mediaType === 'video' ? (
+                  <video
+                    src={activeMedia.url}
+                    controls
+                    playsInline
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <img
+                    src={activeMedia.url}
+                    alt="Preview"
+                    className={`w-full h-full object-cover ${FILTERS[filterIdx].css}`}
+                  />
+                )}
+              </div>
 
-          {/* Selected media strip (up to 4 images or videos) */}
-          {kind !== 'story' && mediaItems.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-              {mediaItems.map((m, idx) => (
-                <div
-                  key={`${m.url.slice(0, 28)}_${idx}`}
-                  className={`relative w-14 h-14 rounded-[12px] overflow-hidden border-2 shrink-0 ${
-                    idx === previewIdx
-                      ? 'border-[var(--primary)]'
-                      : 'border-[var(--border)]'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setPreviewIdx(idx)}
-                    className="w-full h-full cursor-pointer"
+              {/* Aspect & Filter bar */}
+              <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                <Chip active={crop === '1:1'} onClick={() => setCrop('1:1')}>
+                  1:1
+                </Chip>
+                <Chip active={crop === '4:5'} onClick={() => setCrop('4:5')}>
+                  4:5
+                </Chip>
+                {activeMedia.mediaType === 'image' &&
+                  FILTERS.map((f, i) => (
+                    <Chip
+                      key={f.name}
+                      active={filterIdx === i}
+                      onClick={() => setFilterIdx(i)}
+                    >
+                      {f.name}
+                    </Chip>
+                  ))}
+              </div>
+
+              {/* Selected thumbnails + add more (up to 4) */}
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                {mediaItems.map((m, idx) => (
+                  <div
+                    key={`${m.url.slice(0, 28)}_${idx}`}
+                    className={`relative w-16 h-16 rounded-[12px] overflow-hidden border-2 shrink-0 ${
+                      idx === previewIdx
+                        ? 'border-[var(--primary)]'
+                        : 'border-[var(--border)]'
+                    }`}
                   >
-                    {m.mediaType === 'video' ? (
-                      <div className="w-full h-full bg-[#221C18] text-white flex items-center justify-center">
-                        <Film size={18} />
-                      </div>
-                    ) : (
-                      <img
-                        src={m.url}
-                        alt={`Selected ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                    )}
-                  </button>
-                  {mediaItems.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewIdx(idx)}
+                      className="w-full h-full cursor-pointer"
+                    >
+                      {m.mediaType === 'video' ? (
+                        <div className="w-full h-full bg-[#221C18] text-white flex items-center justify-center">
+                          <Film size={20} />
+                        </div>
+                      ) : (
+                        <img
+                          src={m.url}
+                          alt={`Selected ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                    </button>
                     <button
                       type="button"
                       aria-label={`Remove item ${idx + 1}`}
@@ -304,84 +418,62 @@ export function CreateScreen() {
                         );
                         setPreviewIdx(0);
                       }}
-                      className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center cursor-pointer"
+                      className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
                     >
                       <X size={11} />
                     </button>
-                  )}
-                </div>
-              ))}
-            </div>
+                  </div>
+                ))}
+
+                {kind !== 'story' && mediaItems.length < MAX_MEDIA && (
+                  <label className="w-16 h-16 rounded-[12px] border-2 border-dashed border-[var(--border-strong)] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[var(--muted)] cursor-pointer shrink-0 hover:border-[var(--primary)]">
+                    <Plus size={18} className="text-[var(--primary-text)]" />
+                    <span>
+                      {mediaItems.length}/{MAX_MEDIA}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*,video/*"
+                      multiple
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <div className="mt-auto">
+                <Button fullWidth onClick={() => setStage('details')}>
+                  Next
+                </Button>
+              </div>
+            </>
           )}
-
-          {/* Upload image/video or pick preset */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <label className="min-h-[44px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border-strong)] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0">
-              <Camera size={16} />{' '}
-              {kind === 'story'
-                ? 'Choose media'
-                : `Add photo / video (${mediaItems.length}/${MAX_MEDIA})`}
-              <input
-                type="file"
-                accept="image/*,video/*"
-                multiple={kind !== 'story'}
-                onChange={handleFileChange}
-                className="hidden"
-              />
-            </label>
-            {PRESET_PHOTOS.map((url, i) => (
-              <button
-                key={url}
-                type="button"
-                onClick={() => {
-                  if (
-                    kind !== 'story' &&
-                    !mediaItems.some((m) => m.url === url) &&
-                    mediaItems.length < MAX_MEDIA
-                  ) {
-                    const next: DraftMedia[] = [
-                      ...mediaItems,
-                      { url, mediaType: 'image' },
-                    ];
-                    setMediaItems(next);
-                    setPreviewIdx(next.length - 1);
-                  } else {
-                    setMediaItems([{ url, mediaType: 'image' }]);
-                    setPreviewIdx(0);
-                  }
-                }}
-                className={`w-11 h-11 rounded-[10px] overflow-hidden border-2 shrink-0 cursor-pointer ${
-                  activeMedia.url === url
-                    ? 'border-[var(--primary)]'
-                    : 'border-transparent'
-                }`}
-              >
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4 flex-1">
+          {/* Compact media + caption header like Instagram */}
+          <div className="flex gap-3 items-start bg-[var(--surface)] rounded-[16px] p-3 border border-[var(--border)]">
+            <div className="w-16 h-16 rounded-[10px] overflow-hidden bg-[#14110F] shrink-0">
+              {activeMedia?.mediaType === 'video' ? (
+                <div className="w-full h-full flex items-center justify-center text-white">
+                  <Film size={22} />
+                </div>
+              ) : (
                 <img
-                  src={url}
-                  alt={`Sample ${i + 1}`}
-                  className="w-full h-full object-cover"
+                  src={activeMedia?.url}
+                  alt="Thumbnail"
+                  className={`w-full h-full object-cover ${FILTERS[filterIdx].css}`}
                 />
-              </button>
-            ))}
-          </div>
-
-          {/* Crop & Filter */}
-          <div className="flex gap-2 overflow-x-auto no-scrollbar">
-            <Chip active={crop === '1:1'} onClick={() => setCrop('1:1')}>
-              Crop 1:1
-            </Chip>
-            <Chip active={crop === '4:5'} onClick={() => setCrop('4:5')}>
-              Crop 4:5
-            </Chip>
-            {FILTERS.map((f, i) => (
-              <Chip
-                key={f.name}
-                active={filterIdx === i}
-                onClick={() => setFilterIdx(i)}
-              >
-                {f.name}
-              </Chip>
-            ))}
+              )}
+            </div>
+            <textarea
+              rows={3}
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder="Write a caption..."
+              className="flex-1 bg-transparent text-[14px] text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none resize-none"
+            />
           </div>
 
           {/* Optional: Post as a pet? */}
@@ -427,10 +519,7 @@ export function CreateScreen() {
                 Animal status (optional)
               </span>
               <div className="flex flex-wrap gap-2">
-                <Chip
-                  active={isStray}
-                  onClick={() => setIsStray((v) => !v)}
-                >
+                <Chip active={isStray} onClick={() => setIsStray((v) => !v)}>
                   Stray animal
                 </Chip>
                 <Chip
@@ -443,33 +532,27 @@ export function CreateScreen() {
             </div>
           )}
 
-          <Input
-            label="Caption"
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            placeholder="Write something cute..."
-          />
-
           {kind !== 'story' && (
             <>
               <Input
-                label="Location"
+                label="Add location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
+                placeholder="e.g. Salt Lake, Kolkata"
               />
               <Input
                 label="Tags"
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
+                placeholder="#pets #adopt"
               />
             </>
           )}
 
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            <Button variant="outline" onClick={() => setKind(null)}>
-              Change type
+          <div className="mt-auto pt-2">
+            <Button fullWidth onClick={handlePublish}>
+              Share
             </Button>
-            <Button onClick={handlePublish}>Share</Button>
           </div>
         </div>
       )}

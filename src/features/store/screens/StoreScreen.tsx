@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Bell, Search, ShoppingCart } from 'lucide-react';
+import { Bell, Search, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { BottomSheet, Button, Chip } from '../../../components/ui';
+import { BottomSheet, Button, Chip, EmptyState } from '../../../components/ui';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ProductItem } from '../../../types';
 
@@ -132,42 +132,55 @@ export function StoreScreen() {
         </div>
 
         {/* Product grid */}
-        <div className="grid grid-cols-2 gap-3">
-          {filtered.map((p) => (
-            <div
-              key={p.id}
-              className="bg-[var(--surface)] rounded-[16px] p-2.5 border border-[var(--border)] flex flex-col gap-1.5"
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedProduct(p)}
-                style={{ backgroundColor: p.bgColor }}
-                className="h-[130px] rounded-[12px] overflow-hidden cursor-pointer"
+        {filtered.length === 0 ? (
+          <EmptyState
+            icon={<ShoppingBag size={24} />}
+            title="Food Store coming soon"
+            description="No products listed yet. Tap Notify me to get alerted when local pet food sellers launch."
+            actionLabel={notifyStore ? 'Notification enabled' : 'Notify me'}
+            onAction={() => {
+              setNotifyStore(true);
+              showToast('We will notify you when Food Store launches!', 'success');
+            }}
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {filtered.map((p) => (
+              <div
+                key={p.id}
+                className="bg-[var(--surface)] rounded-[16px] p-2.5 border border-[var(--border)] flex flex-col gap-1.5"
               >
-                <img
-                  src={p.imageUrl}
-                  alt={p.name}
-                  className="w-full h-full object-cover"
-                />
-              </button>
-              <div className="font-bold text-[14px] leading-snug line-clamp-1">
-                {p.name}
+                <button
+                  type="button"
+                  onClick={() => setSelectedProduct(p)}
+                  style={{ backgroundColor: p.bgColor }}
+                  className="h-[130px] rounded-[12px] overflow-hidden cursor-pointer"
+                >
+                  <img
+                    src={p.imageUrl}
+                    alt={p.name}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+                <div className="font-bold text-[14px] leading-snug line-clamp-1">
+                  {p.name}
+                </div>
+                <div className="text-[12px] text-[var(--muted)]">
+                  {p.weight} · ₹{p.priceInr}
+                </div>
+                <Button
+                  fullWidth
+                  onClick={() => {
+                    addToCart(p);
+                    showToast(`Added ${p.name} to cart`);
+                  }}
+                >
+                  Add to cart
+                </Button>
               </div>
-              <div className="text-[12px] text-[var(--muted)]">
-                {p.weight} · ₹{p.priceInr}
-              </div>
-              <Button
-                fullWidth
-                onClick={() => {
-                  addToCart(p);
-                  showToast(`Added ${p.name} to cart`);
-                }}
-              >
-                Add to cart
-              </Button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Product Detail Sheet */}

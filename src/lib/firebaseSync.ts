@@ -181,8 +181,11 @@ export function subscribeToLiveCollections(callbacks: {
       onSnapshot(
         postsQ,
         (snap) => {
-          const items = snap.docs.map((d) => d.data() as PostItem);
-          if (items.length > 0) callbacks.onPosts(items);
+          const items = snap.docs.map((d) => ({
+            ...(d.data() as PostItem),
+            id: d.id,
+          }));
+          callbacks.onPosts(items);
         },
         () => {}
       )
@@ -197,8 +200,11 @@ export function subscribeToLiveCollections(callbacks: {
       onSnapshot(
         storiesQ,
         (snap) => {
-          const items = snap.docs.map((d) => d.data() as StoryItem);
-          if (items.length > 0) callbacks.onStories(items);
+          const items = snap.docs.map((d) => ({
+            ...(d.data() as StoryItem),
+            id: d.id,
+          }));
+          callbacks.onStories(items);
         },
         () => {}
       )
@@ -213,8 +219,11 @@ export function subscribeToLiveCollections(callbacks: {
       onSnapshot(
         lostQ,
         (snap) => {
-          const items = snap.docs.map((d) => d.data() as LostAlert);
-          if (items.length > 0) callbacks.onLostAlerts(items);
+          const items = snap.docs.map((d) => ({
+            ...(d.data() as LostAlert),
+            id: d.id,
+          }));
+          callbacks.onLostAlerts(items);
         },
         () => {}
       )
@@ -229,8 +238,11 @@ export function subscribeToLiveCollections(callbacks: {
       onSnapshot(
         foundQ,
         (snap) => {
-          const items = snap.docs.map((d) => d.data() as FoundReport);
-          if (items.length > 0) callbacks.onFoundReports(items);
+          const items = snap.docs.map((d) => ({
+            ...(d.data() as FoundReport),
+            id: d.id,
+          }));
+          callbacks.onFoundReports(items);
         },
         () => {}
       )

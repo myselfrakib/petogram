@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Camera } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button, IconButton, Input } from '../../../components/ui';
+import { compressImage } from '../../../lib/media';
+import { getCurrentPosition } from '../../../lib/native';
 import { useAppStore } from '../../../store/useAppStore';
 import type { Species } from '../../../types';
 
@@ -13,24 +15,37 @@ export function FoundReportScreen() {
 
   const [species, setSpecies] = useState<Species>('Dog');
   const [breedGuess, setBreedGuess] = useState('');
-  const [place, setPlace] = useState('Salt Lake, Kolkata');
+  const [place, setPlace] = useState('');
   const [wherePetIsNow, setWherePetIsNow] = useState('Safe with me');
   const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState('');
 
-  const handlePublish = (e: React.FormEvent) => {
+  const handlePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const compressed = await compressImage(file, 1600);
+      setPhoto(compressed.dataUrl);
+    } catch {
+      showToast('Could not read selected photo', 'alert');
+    }
+  };
+
+  const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
+    const pos = await getCurrentPosition();
     addFoundReport({
       id: `found_${Date.now()}`,
-      reporterName: owner.name,
+      reporterName: owner.name || owner.username || 'Finder',
       species,
-      breedGuess: breedGuess || species,
-      place,
-      wherePetIsNow,
-      note,
-      photo:
-        'https://images.unsplash.com/photo-1591160690555-5debfba289f0?w=800&auto=format&fit=crop',
-      lat: 22.58,
-      lng: 88.41,
+      breedGuess: breedGuess.trim() || species,
+      place: place.trim(),
+      wherePetIsNow: wherePetIsNow.trim(),
+      note: note.trim(),
+      photo,
+      lat: pos.lat,
+      lng: pos.lng,
       createdAt: 'Just now',
     });
     showToast('Found report published!', 'success');
@@ -46,6 +61,25 @@ export function FoundReportScreen() {
         <h1 className="font-heading font-extrabold text-[22px]">
           Report a found pet
         </h1>
+      </div>
+
+      <div className="flex items-center gap-3">
+        {photo && (
+          <img
+            src={photo}
+            alt="Found pet"
+            className="w-16 h-16 rounded-[12px] object-cover border border-[var(--border)]"
+          />
+        )}
+        <label className="min-h-[44px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border-strong)] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer">
+          <Camera size={16} /> {photo ? 'Change photo' : 'Upload photo'}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoPick}
+            className="hidden"
+          />
+        </label>
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -74,6 +108,7 @@ export function FoundReportScreen() {
         label="Where did you find them?"
         value={place}
         onChange={(e) => setPlace(e.target.value)}
+        placeholder="Area or landmark"
         required
       />
       <Input
@@ -97,4 +132,3 @@ export function FoundReportScreen() {
     </form>
   );
 }
-

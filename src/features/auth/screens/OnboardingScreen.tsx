@@ -62,8 +62,7 @@ export function OnboardingScreen() {
         vaccinated,
         bio: `${breed || species} in ${city}`,
         city,
-        avatar:
-          'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=400&auto=format&fit=crop',
+        avatar: '',
         accentBg: '#E9C9A8',
         postsCount: 0,
         followersCount: 0,

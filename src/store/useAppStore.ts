@@ -9,20 +9,6 @@ import {
   saveStoryToFirestore,
   updateLostAlertInFirestore,
 } from '../lib/firebaseSync';
-import {
-  INITIAL_BOOKINGS,
-  INITIAL_CHATS,
-  INITIAL_FOUND_REPORTS,
-  INITIAL_HEALTH_RECORDS,
-  INITIAL_LOST_ALERTS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_OWNER,
-  INITIAL_POSTS,
-  INITIAL_PRODUCTS,
-  INITIAL_REPORTS,
-  INITIAL_STORIES,
-  INITIAL_VETS,
-} from '../lib/mockData';
 import type {
   AppNotification,
   CartItem,
@@ -138,6 +124,17 @@ interface AppState {
   resolveReport: (id: string) => void;
 }
 
+const EMPTY_OWNER: OwnerProfile = {
+  uid: '',
+  name: '',
+  username: '',
+  photo: '',
+  city: '',
+  alertRadiusKm: 5,
+  acceptedTerms: true,
+  isAdmin: false,
+};
+
 export const useAppStore = create<AppState>((set, get) => ({
   theme: 'light',
   toggleTheme: () =>
@@ -193,32 +190,12 @@ export const useAppStore = create<AppState>((set, get) => ({
         isAdmin: Boolean(user.isAdmin),
       },
     })),
-  mergeRemotePosts: (remote) =>
-    set((s) => {
-      const remoteIds = new Set(remote.map((r) => r.id));
-      const localOnly = s.posts.filter((p) => !remoteIds.has(p.id));
-      return { posts: [...remote, ...localOnly] };
-    }),
-  mergeRemoteStories: (remote) =>
-    set((s) => {
-      const remoteIds = new Set(remote.map((r) => r.id));
-      const localOnly = s.stories.filter((st) => !remoteIds.has(st.id));
-      return { stories: [...remote, ...localOnly] };
-    }),
-  mergeRemoteLostAlerts: (remote) =>
-    set((s) => {
-      const remoteIds = new Set(remote.map((r) => r.id));
-      const localOnly = s.lostAlerts.filter((a) => !remoteIds.has(a.id));
-      return { lostAlerts: [...remote, ...localOnly] };
-    }),
-  mergeRemoteFoundReports: (remote) =>
-    set((s) => {
-      const remoteIds = new Set(remote.map((r) => r.id));
-      const localOnly = s.foundReports.filter((f) => !remoteIds.has(f.id));
-      return { foundReports: [...remote, ...localOnly] };
-    }),
+  mergeRemotePosts: (remote) => set({ posts: remote }),
+  mergeRemoteStories: (remote) => set({ stories: remote }),
+  mergeRemoteLostAlerts: (remote) => set({ lostAlerts: remote }),
+  mergeRemoteFoundReports: (remote) => set({ foundReports: remote }),
 
-  owner: INITIAL_OWNER,
+  owner: EMPTY_OWNER,
   hydrateOwner: (patch) =>
     set((s) => ({ owner: { ...s.owner, ...patch } })),
   updateOwner: (patch) =>
@@ -253,8 +230,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { pets: updated };
     }),
 
-  posts: INITIAL_POSTS,
-  followedHandles: ['bruno_the_lab', 'simba_golden', 'kiwi_budgie'],
+  posts: [],
+  followedHandles: [],
   blockedHandles: [],
   mutedHandles: [],
 
@@ -356,7 +333,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         : [...s.mutedHandles, handle],
     })),
 
-  stories: INITIAL_STORIES,
+  stories: [],
   addStory: (story) => {
     void saveStoryToFirestore(story);
     set((s) => ({ stories: [story, ...s.stories] }));
@@ -368,8 +345,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       ),
     })),
 
-  lostAlerts: INITIAL_LOST_ALERTS,
-  foundReports: INITIAL_FOUND_REPORTS,
+  lostAlerts: [],
+  foundReports: [],
   dismissedBannerAlertId: null,
   dismissBanner: (alertId) => set({ dismissedBannerAlertId: alertId }),
   addLostAlert: (alert) => {
@@ -413,17 +390,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => ({ foundReports: [report, ...s.foundReports] }));
   },
 
-  products: INITIAL_PRODUCTS,
-  cart: [{ product: INITIAL_PRODUCTS[0], qty: 1 }],
-  orders: [
-    {
-      id: 'ORD-4821',
-      date: '28 Nov 2026',
-      totalInr: 1299,
-      itemsCount: 1,
-      status: 'Delivered',
-    },
-  ],
+  products: [],
+  cart: [],
+  orders: [],
   notifyStore: false,
   setNotifyStore: (notifyStore) => set({ notifyStore }),
   addToCart: (product) =>
@@ -470,15 +439,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     return id;
   },
 
-  vets: INITIAL_VETS,
-  bookings: INITIAL_BOOKINGS,
-  healthRecords: INITIAL_HEALTH_RECORDS,
+  vets: [],
+  bookings: [],
+  healthRecords: [],
   addBooking: (booking) =>
     set((s) => ({ bookings: [booking, ...s.bookings] })),
   addHealthRecord: (record) =>
     set((s) => ({ healthRecords: [record, ...s.healthRecords] })),
 
-  chats: INITIAL_CHATS,
+  chats: [],
   sendMessage: (chatId, text) =>
     set((s) => ({
       chats: s.chats.map((c) =>
@@ -523,7 +492,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     return id;
   },
 
-  notifications: INITIAL_NOTIFICATIONS,
+  notifications: [],
   markAllNotificationsRead: () =>
     set((s) => ({
       notifications: s.notifications.map((n) => ({ ...n, read: true })),
@@ -535,7 +504,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       ),
     })),
 
-  reports: INITIAL_REPORTS,
+  reports: [],
   addReport: (report) =>
     set((s) => {
       const item: ModerationReport = {

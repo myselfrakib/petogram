@@ -166,11 +166,17 @@ export function LostFoundScreen() {
                 key={f.id}
                 className="flex gap-3 p-3 bg-[var(--surface)] rounded-[16px] border border-[var(--border)]"
               >
-                <img
-                  src={f.photo}
-                  alt={f.breedGuess}
-                  className="w-[100px] h-[116px] rounded-[12px] object-cover shrink-0"
-                />
+                {f.photo ? (
+                  <img
+                    src={f.photo}
+                    alt={f.breedGuess}
+                    className="w-[100px] h-[116px] rounded-[12px] object-cover shrink-0"
+                  />
+                ) : (
+                  <div className="w-[100px] h-[116px] rounded-[12px] bg-[var(--surface-subtle)] flex items-center justify-center text-[12px] text-[var(--muted)] shrink-0">
+                    No photo
+                  </div>
+                )}
                 <div className="flex flex-col gap-1 min-w-0">
                   <span className="self-start bg-[var(--success)] text-white rounded-[10px] px-2.5 py-0.5 text-[11px] font-semibold">
                     FOUND

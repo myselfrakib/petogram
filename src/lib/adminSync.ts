@@ -129,3 +129,4 @@ export async function adminUpdateDoc(
 export async function adminDeleteDoc(colName: string, docId: string) {
   await deleteDoc(doc(db, colName, docId));
 }
+

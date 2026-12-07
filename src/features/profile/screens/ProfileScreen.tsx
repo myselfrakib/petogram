@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
 import {
+  Camera,
   ChevronDown,
   Menu,
   Plus,
@@ -15,8 +17,11 @@ import {
   IconButton,
   Input,
 } from '../../../components/ui';
+import { db } from '../../../lib/firebase';
+import { compressImage } from '../../../lib/media';
 import { shareContent } from '../../../lib/native';
 import { useAppStore } from '../../../store/useAppStore';
+import type { PetProfile } from '../../../types';
 
 export function ProfileScreen() {
   const { petId } = useParams();
@@ -34,8 +39,31 @@ export function ProfileScreen() {
   const startChatWith = useAppStore((s) => s.startChatWith);
   const showToast = useAppStore((s) => s.showToast);
 
-  const viewedPet =
-    pets.find((p) => p.id === (petId || activePetId)) || pets[0];
+  const [remotePet, setRemotePet] = useState<PetProfile | null>(null);
+  const localPet =
+    pets.find((p) => p.id === (petId || activePetId)) ||
+    (!petId ? pets[0] : undefined);
+
+  useEffect(() => {
+    if (!petId || localPet) {
+      setRemotePet(null);
+      return;
+    }
+    const unsub = onSnapshot(
+      doc(db, 'pets', petId),
+      (snap) => {
+        if (snap.exists()) {
+          setRemotePet({ ...(snap.data() as PetProfile), id: snap.id });
+        } else {
+          setRemotePet(null);
+        }
+      },
+      () => {}
+    );
+    return () => unsub();
+  }, [petId, localPet]);
+
+  const viewedPet = localPet || remotePet;
   const isOwn = viewedPet?.ownerId === owner.uid;
 
   const [tab, setTab] = useState<'Posts' | 'Reels' | 'Tagged'>('Posts');
@@ -46,9 +74,26 @@ export function ProfileScreen() {
 
   const [editName, setEditName] = useState(viewedPet?.name || '');
   const [editBio, setEditBio] = useState(viewedPet?.bio || '');
+  const [editAvatar, setEditAvatar] = useState(viewedPet?.avatar || '');
 
   const [newPetName, setNewPetName] = useState('');
   const [newPetBreed, setNewPetBreed] = useState('');
+  const [newPetAvatar, setNewPetAvatar] = useState('');
+
+  const handlePickPhoto = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onDone: (url: string) => void
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const compressed = await compressImage(file, 1600);
+      onDone(compressed.dataUrl);
+    } catch {
+      showToast('Could not read selected photo', 'alert');
+    }
+  };
 
   if (!viewedPet) {
     return (
@@ -90,6 +135,22 @@ export function ProfileScreen() {
           title="Add a pet"
         >
           <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <Avatar
+                src={newPetAvatar}
+                alt={newPetName || 'Pet'}
+                size={56}
+              />
+              <label className="min-h-[44px] px-4 rounded-full bg-[var(--surface-subtle)] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer">
+                <Camera size={16} /> Upload photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handlePickPhoto(e, setNewPetAvatar)}
+                  className="hidden"
+                />
+              </label>
+            </div>
             <Input
               label="Pet name"
               value={newPetName}
@@ -120,8 +181,7 @@ export function ProfileScreen() {
                   vaccinated: true,
                   bio: 'New to Petogram!',
                   city: owner.city,
-                  avatar:
-                    'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400&auto=format&fit=crop',
+                  avatar: newPetAvatar,
                   accentBg: '#F0D58C',
                   postsCount: 0,
                   followersCount: 0,
@@ -131,6 +191,7 @@ export function ProfileScreen() {
                 showToast(`${newPetName.trim()} added!`, 'success');
                 setNewPetName('');
                 setNewPetBreed('');
+                setNewPetAvatar('');
                 setAddPetOpen(false);
               }}
             >
@@ -196,7 +257,7 @@ export function ProfileScreen() {
         <div className="flex-1 grid grid-cols-3 text-center">
           <div>
             <div className="font-heading font-extrabold text-[20px]">
-              {viewedPet.postsCount}
+              {petPosts.length}
             </div>
             <div className="text-[13px]">Posts</div>
           </div>
@@ -235,6 +296,7 @@ export function ProfileScreen() {
             onClick={() => {
               setEditName(viewedPet.name);
               setEditBio(viewedPet.bio);
+              setEditAvatar(viewedPet.avatar);
               setEditOpen(true);
             }}
           >
@@ -438,6 +500,22 @@ export function ProfileScreen() {
         title="Edit pet profile"
       >
         <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <Avatar
+              src={editAvatar || viewedPet.avatar}
+              alt={editName || viewedPet.name}
+              size={56}
+            />
+            <label className="min-h-[44px] px-4 rounded-full bg-[var(--surface-subtle)] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer">
+              <Camera size={16} /> Change photo
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handlePickPhoto(e, setEditAvatar)}
+                className="hidden"
+              />
+            </label>
+          </div>
           <Input
             label="Pet name"
             value={editName}
@@ -451,7 +529,11 @@ export function ProfileScreen() {
           <Button
             fullWidth
             onClick={() => {
-              updatePet(viewedPet.id, { name: editName, bio: editBio });
+              updatePet(viewedPet.id, {
+                name: editName.trim() || viewedPet.name,
+                bio: editBio.trim(),
+                avatar: editAvatar || viewedPet.avatar,
+              });
               showToast('Profile updated', 'success');
               setEditOpen(false);
             }}
@@ -468,6 +550,22 @@ export function ProfileScreen() {
         title="Add a pet"
       >
         <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <Avatar
+              src={newPetAvatar}
+              alt={newPetName || 'Pet'}
+              size={56}
+            />
+            <label className="min-h-[44px] px-4 rounded-full bg-[var(--surface-subtle)] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer">
+              <Camera size={16} /> Upload photo
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handlePickPhoto(e, setNewPetAvatar)}
+                className="hidden"
+              />
+            </label>
+          </div>
           <Input
             label="Pet name"
             value={newPetName}
@@ -498,8 +596,7 @@ export function ProfileScreen() {
                 vaccinated: true,
                 bio: 'New to Petogram!',
                 city: owner.city,
-                avatar:
-                  'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400&auto=format&fit=crop',
+                avatar: newPetAvatar,
                 accentBg: '#F0D58C',
                 postsCount: 0,
                 followersCount: 0,
@@ -509,6 +606,7 @@ export function ProfileScreen() {
               showToast(`${newPetName.trim()} added!`, 'success');
               setNewPetName('');
               setNewPetBreed('');
+              setNewPetAvatar('');
               setAddPetOpen(false);
             }}
           >

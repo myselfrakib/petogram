@@ -1,7 +1,14 @@
 import React, { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { onAuthStateChanged } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  where,
+  type Unsubscribe,
+} from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { subscribeToLiveCollections } from '../lib/firebaseSync';
 import { useAppStore } from '../store/useAppStore';
@@ -18,7 +25,7 @@ const queryClient = new QueryClient({
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const setFirebaseUser = useAppStore((s) => s.setFirebaseUser);
-  const updateOwner = useAppStore((s) => s.updateOwner);
+  const hydrateOwner = useAppStore((s) => s.hydrateOwner);
   const setPets = useAppStore((s) => s.setPets);
   const logout = useAppStore((s) => s.logout);
   const setAuthReady = useAppStore((s) => s.setAuthReady);
@@ -28,47 +35,75 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const mergeRemoteFoundReports = useAppStore((s) => s.mergeRemoteFoundReports);
 
   useEffect(() => {
-    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+    let unsubUser: Unsubscribe | null = null;
+    let unsubPets: Unsubscribe | null = null;
+    let unsubAdmin: Unsubscribe | null = null;
+
+    const cleanupUserSubs = () => {
+      unsubUser?.();
+      unsubPets?.();
+      unsubAdmin?.();
+      unsubUser = null;
+      unsubPets = null;
+      unsubAdmin = null;
+    };
+
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      cleanupUserSubs();
+
       if (user) {
-        let isAdmin = false;
-        try {
-          const adminSnap = await getDoc(doc(db, 'admins', user.uid));
-          isAdmin = adminSnap.exists() && adminSnap.data()?.isAdmin === true;
-        } catch {
-          isAdmin = false;
-        }
         setFirebaseUser({
           uid: user.uid,
           name: user.displayName,
           phone: user.phoneNumber,
           photo: user.photoURL,
-          isAdmin,
+          isAdmin: false,
         });
 
-        try {
-          const userSnap = await getDoc(doc(db, 'users', user.uid));
-          if (userSnap.exists()) {
-            const uData = userSnap.data();
-            updateOwner({
-              name: uData.name || user.displayName || '',
-              username: uData.username || '',
-              city: uData.city || 'Kolkata',
-              photo: uData.photo || user.photoURL || '',
-              alertRadiusKm: uData.alertRadiusKm || 5,
+        unsubAdmin = onSnapshot(
+          doc(db, 'admins', user.uid),
+          (adminSnap) => {
+            const isAdmin =
+              adminSnap.exists() && adminSnap.data()?.isAdmin === true;
+            setFirebaseUser({
+              uid: user.uid,
+              name: user.displayName,
+              phone: user.phoneNumber,
+              photo: user.photoURL,
+              isAdmin,
             });
-          }
+          },
+          () => {}
+        );
 
-          const petsSnap = await getDocs(
-            query(collection(db, 'pets'), where('ownerId', '==', user.uid))
-          );
-          const loadedPets = petsSnap.docs.map((d) => ({
-            ...(d.data() as PetProfile),
-            id: d.id,
-          }));
-          setPets(loadedPets);
-        } catch {
-          setPets([]);
-        }
+        unsubUser = onSnapshot(
+          doc(db, 'users', user.uid),
+          (userSnap) => {
+            if (userSnap.exists()) {
+              const uData = userSnap.data();
+              hydrateOwner({
+                name: uData.name || user.displayName || '',
+                username: uData.username || '',
+                city: uData.city || 'Kolkata',
+                photo: uData.photo || user.photoURL || '',
+                alertRadiusKm: uData.alertRadiusKm || 5,
+              });
+            }
+          },
+          () => {}
+        );
+
+        unsubPets = onSnapshot(
+          query(collection(db, 'pets'), where('ownerId', '==', user.uid)),
+          (petsSnap) => {
+            const loadedPets = petsSnap.docs.map((d) => ({
+              ...(d.data() as PetProfile),
+              id: d.id,
+            }));
+            setPets(loadedPets);
+          },
+          () => {}
+        );
       } else {
         logout();
       }
@@ -83,12 +118,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     });
 
     return () => {
+      cleanupUserSubs();
       unsubAuth();
       unsubDb();
     };
   }, [
     setFirebaseUser,
-    updateOwner,
+    hydrateOwner,
     setPets,
     logout,
     setAuthReady,

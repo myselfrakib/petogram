@@ -71,6 +71,7 @@ interface AppState {
   mergeRemoteFoundReports: (remote: FoundReport[]) => void;
 
   owner: OwnerProfile;
+  hydrateOwner: (patch: Partial<OwnerProfile>) => void;
   updateOwner: (patch: Partial<OwnerProfile>) => void;
 
   pets: PetProfile[];
@@ -218,6 +219,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     }),
 
   owner: INITIAL_OWNER,
+  hydrateOwner: (patch) =>
+    set((s) => ({ owner: { ...s.owner, ...patch } })),
   updateOwner: (patch) =>
     set((s) => {
       const nextOwner = { ...s.owner, ...patch };

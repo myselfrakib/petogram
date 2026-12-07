@@ -17,7 +17,6 @@ import {
   INITIAL_LOST_ALERTS,
   INITIAL_NOTIFICATIONS,
   INITIAL_OWNER,
-  INITIAL_PETS,
   INITIAL_POSTS,
   INITIAL_PRODUCTS,
   INITIAL_REPORTS,
@@ -76,6 +75,7 @@ interface AppState {
 
   pets: PetProfile[];
   activePetId: string;
+  setPets: (pets: PetProfile[]) => void;
   setActivePet: (petId: string) => void;
   addPet: (pet: PetProfile) => void;
   updatePet: (petId: string, patch: Partial<PetProfile>) => void;
@@ -176,6 +176,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   logout: () =>
     set((s) => ({
       isAuthenticated: false,
+      pets: [],
+      activePetId: '',
       owner: { ...s.owner, isAdmin: false },
     })),
   setFirebaseUser: (user) =>
@@ -223,8 +225,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { owner: nextOwner };
     }),
 
-  pets: INITIAL_PETS,
-  activePetId: INITIAL_PETS[0].id,
+  pets: [],
+  activePetId: '',
+  setPets: (pets) =>
+    set((s) => ({
+      pets,
+      activePetId:
+        pets.some((p) => p.id === s.activePetId)
+          ? s.activePetId
+          : pets[0]?.id || '',
+    })),
   setActivePet: (activePetId) => set({ activePetId }),
   addPet: (pet) => {
     void savePetToFirestore(pet);
@@ -288,9 +298,9 @@ export const useAppStore = create<AppState>((set, get) => ({
               ...p.comments,
               {
                 id: `c_${Date.now()}`,
-                petId: activePet.id,
-                petHandle: activePet.handle,
-                petAvatar: activePet.avatar,
+                petId: activePet?.id || s.owner.uid,
+                petHandle: activePet?.handle || s.owner.username,
+                petAvatar: activePet?.avatar || s.owner.photo,
                 text,
                 createdAt: 'Just now',
                 likes: 0,

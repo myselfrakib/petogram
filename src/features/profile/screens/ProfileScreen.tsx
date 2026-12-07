@@ -11,6 +11,7 @@ import {
   Avatar,
   BottomSheet,
   Button,
+  EmptyState,
   IconButton,
   Input,
 } from '../../../components/ui';
@@ -49,7 +50,97 @@ export function ProfileScreen() {
   const [newPetName, setNewPetName] = useState('');
   const [newPetBreed, setNewPetBreed] = useState('');
 
-  if (!viewedPet) return null;
+  if (!viewedPet) {
+    return (
+      <div className="flex flex-col pb-4">
+        <header className="flex items-center justify-between px-4 py-3">
+          <div className="font-heading font-extrabold text-[20px]">
+            @{owner.username || 'profile'}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <IconButton
+              tone="primary"
+              aria-label="Create"
+              onClick={() => navigate('/create')}
+            >
+              <Plus size={22} strokeWidth={2.5} />
+            </IconButton>
+            <IconButton
+              tone="surface"
+              aria-label="Settings menu"
+              onClick={() => navigate('/settings')}
+            >
+              <Menu size={20} />
+            </IconButton>
+          </div>
+        </header>
+
+        <div className="p-4">
+          <EmptyState
+            title="No pet profiles yet"
+            description="Add your pet to start sharing photos, stories, and health records."
+            actionLabel="+ Add a pet"
+            onAction={() => setAddPetOpen(true)}
+          />
+        </div>
+
+        <BottomSheet
+          open={addPetOpen}
+          onClose={() => setAddPetOpen(false)}
+          title="Add a pet"
+        >
+          <div className="flex flex-col gap-3">
+            <Input
+              label="Pet name"
+              value={newPetName}
+              onChange={(e) => setNewPetName(e.target.value)}
+              placeholder="e.g. Coco"
+            />
+            <Input
+              label="Breed"
+              value={newPetBreed}
+              onChange={(e) => setNewPetBreed(e.target.value)}
+              placeholder="e.g. Beagle"
+            />
+            <Button
+              fullWidth
+              disabled={!newPetName.trim()}
+              onClick={() => {
+                addPet({
+                  id: `pet_${Date.now()}`,
+                  ownerId: owner.uid,
+                  ownerName: owner.name,
+                  handle: newPetName.trim().toLowerCase().replace(/\s+/g, '_'),
+                  name: newPetName.trim(),
+                  species: 'Dog',
+                  breed: newPetBreed || 'Indie',
+                  sex: 'Male',
+                  ageText: '1 year',
+                  colour: 'Brown',
+                  vaccinated: true,
+                  bio: 'New to Petogram!',
+                  city: owner.city,
+                  avatar:
+                    'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400&auto=format&fit=crop',
+                  accentBg: '#F0D58C',
+                  postsCount: 0,
+                  followersCount: 0,
+                  followingCount: 0,
+                  highlights: [],
+                });
+                showToast(`${newPetName.trim()} added!`, 'success');
+                setNewPetName('');
+                setNewPetBreed('');
+                setAddPetOpen(false);
+              }}
+            >
+              Create pet profile
+            </Button>
+          </div>
+        </BottomSheet>
+      </div>
+    );
+  }
 
   const petPosts = posts.filter((p) => p.petId === viewedPet.id);
   const gridItems =

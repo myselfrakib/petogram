@@ -96,6 +96,66 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 );
 Input.displayName = 'Input';
 
+export function extractIndianDigits(val: string): string {
+  const digits = val.replace(/\D/g, '');
+  if (digits.startsWith('91') && digits.length > 10) {
+    return digits.slice(2, 12);
+  }
+  return digits.slice(0, 10);
+}
+
+export function PhoneInput({
+  label,
+  value,
+  onChangePhone,
+  placeholder = '10-digit mobile number',
+  disabled = false,
+  required = false,
+}: {
+  label?: string;
+  value: string;
+  onChangePhone: (fullE164: string, digits10: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  required?: boolean;
+}) {
+  const digits10 = extractIndianDigits(value);
+  const inputId = label?.toLowerCase().replace(/\s+/g, '-') || 'phone-input';
+
+  return (
+    <div className="flex flex-col gap-1.5 w-full">
+      {label && (
+        <label
+          htmlFor={inputId}
+          className="text-[14px] font-semibold text-[var(--text)]"
+        >
+          {label}
+        </label>
+      )}
+      <div className="flex items-center min-h-[48px] w-full rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)] overflow-hidden focus-within:ring-2 focus-within:ring-[var(--primary)]">
+        <span className="px-3.5 h-full flex items-center font-semibold text-[14px] text-[var(--text)] bg-[var(--surface-subtle)] border-r border-[var(--border-strong)] select-none">
+          +91
+        </span>
+        <input
+          id={inputId}
+          type="tel"
+          inputMode="numeric"
+          maxLength={10}
+          disabled={disabled}
+          required={required}
+          value={digits10}
+          onChange={(e) => {
+            const clean = e.target.value.replace(/\D/g, '').slice(0, 10);
+            onChangePhone(clean ? `+91${clean}` : '', clean);
+          }}
+          placeholder={placeholder}
+          className="flex-1 min-h-[48px] px-3.5 text-[15px] bg-transparent text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none"
+        />
+      </div>
+    </div>
+  );
+}
+
 export function Chip({
   active = false,
   children,

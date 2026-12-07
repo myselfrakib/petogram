@@ -7,10 +7,12 @@ import {
   signInWithPhoneNumber,
   signInWithPopup,
   type ConfirmationResult,
+  type User,
 } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
-import { Button, Input } from '../../../components/ui';
-import { auth, googleProvider } from '../../../lib/firebase';
+import { Button, Input, PhoneInput } from '../../../components/ui';
+import { auth, db, googleProvider } from '../../../lib/firebase';
 import { useAppStore } from '../../../store/useAppStore';
 
 export function LoginScreen() {
@@ -18,7 +20,7 @@ export function LoginScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const [mode, setMode] = useState<'phone' | 'otp' | 'email'>('phone');
-  const [phone, setPhone] = useState('+91 98300 12345');
+  const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,6 +30,8 @@ export function LoginScreen() {
 
   const confirmRef = useRef<ConfirmationResult | null>(null);
   const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
+  const lastAutoSentPhoneRef = useRef<string>('');
+  const lastAutoVerifiedOtpRef = useRef<string>('');
 
   useEffect(() => {
     if (mode !== 'otp' || timer <= 0) return;
@@ -35,12 +39,25 @@ export function LoginScreen() {
     return () => clearInterval(id);
   }, [mode, timer]);
 
+  const routeAfterAuth = async (user: User) => {
+    try {
+      const userSnap = await getDoc(doc(db, 'users', user.uid));
+      if (userSnap.exists()) {
+        showToast('Welcome back to Petogram!', 'success');
+        navigate('/');
+      } else {
+        navigate('/onboarding');
+      }
+    } catch {
+      navigate('/onboarding');
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
-      await signInWithPopup(auth, googleProvider);
-      showToast('Signed in with Google!', 'success');
-      navigate('/');
+      const cred = await signInWithPopup(auth, googleProvider);
+      await routeAfterAuth(cred.user);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Google sign-in failed';
@@ -50,7 +67,9 @@ export function LoginScreen() {
     }
   };
 
-  const handleSendOtp = async () => {
+  const handleSendOtp = async (overridePhone?: string) => {
+    const targetPhone = (overridePhone || phone).replace(/\s+/g, '');
+    if (targetPhone.replace(/\D/g, '').length < 12) return;
     setLoading(true);
     try {
       if (!recaptchaRef.current) {
@@ -60,13 +79,14 @@ export function LoginScreen() {
           { size: 'invisible' }
         );
       }
-      const formatted = phone.replace(/\s+/g, '');
       confirmRef.current = await signInWithPhoneNumber(
         auth,
-        formatted,
+        targetPhone,
         recaptchaRef.current
       );
       setTimer(30);
+      setOtp('');
+      lastAutoVerifiedOtpRef.current = '';
       setMode('otp');
       showToast('OTP sent!', 'success');
     } catch (err) {
@@ -77,13 +97,13 @@ export function LoginScreen() {
     }
   };
 
-  const handleVerifyOtp = async () => {
-    if (!confirmRef.current) return;
+  const handleVerifyOtp = async (overrideOtp?: string) => {
+    const code = (overrideOtp ?? otp).trim();
+    if (!confirmRef.current || code.length < 6) return;
     setLoading(true);
     try {
-      await confirmRef.current.confirm(otp.trim());
-      showToast('Phone verified! Welcome to Petogram.', 'success');
-      navigate('/');
+      const cred = await confirmRef.current.confirm(code);
+      await routeAfterAuth(cred.user);
     } catch {
       showToast('Invalid OTP code', 'alert');
     } finally {
@@ -100,9 +120,12 @@ export function LoginScreen() {
         showToast('Account created!', 'success');
         navigate('/onboarding');
       } else {
-        await signInWithEmailAndPassword(auth, email.trim(), password);
-        showToast('Signed in to Petogram!', 'success');
-        navigate('/');
+        const cred = await signInWithEmailAndPassword(
+          auth,
+          email.trim(),
+          password
+        );
+        await routeAfterAuth(cred.user);
       }
     } catch (err) {
       const msg =
@@ -122,7 +145,8 @@ export function LoginScreen() {
       await sendPasswordResetEmail(auth, email.trim());
       showToast('Password reset email sent!', 'success');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not send reset email';
+      const msg =
+        err instanceof Error ? err.message : 'Could not send reset email';
       showToast(msg, 'alert');
     }
   };
@@ -153,14 +177,28 @@ export function LoginScreen() {
 
       {mode === 'phone' && (
         <>
-          <Input
+          <PhoneInput
             label="Phone number"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91"
+            disabled={loading}
+            onChangePhone={(e164, digits10) => {
+              setPhone(e164);
+              if (
+                digits10.length === 10 &&
+                lastAutoSentPhoneRef.current !== e164 &&
+                !loading
+              ) {
+                lastAutoSentPhoneRef.current = e164;
+                void handleSendOtp(e164);
+              }
+            }}
           />
-          <Button fullWidth disabled={loading} onClick={handleSendOtp}>
-            {loading ? 'Sending...' : 'Send OTP'}
+          <Button
+            fullWidth
+            disabled={loading || phone.replace(/\D/g, '').length < 12}
+            onClick={() => handleSendOtp()}
+          >
+            {loading ? 'Sending OTP...' : 'Send OTP'}
           </Button>
           <Button
             variant="outline"
@@ -184,15 +222,29 @@ export function LoginScreen() {
         <>
           <Input
             label={`Enter 6-digit OTP sent to ${phone}`}
+            type="tel"
+            inputMode="numeric"
             value={otp}
-            onChange={(e) => setOtp(e.target.value)}
+            disabled={loading}
+            onChange={(e) => {
+              const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
+              setOtp(clean);
+              if (
+                clean.length === 6 &&
+                lastAutoVerifiedOtpRef.current !== clean &&
+                !loading
+              ) {
+                lastAutoVerifiedOtpRef.current = clean;
+                void handleVerifyOtp(clean);
+              }
+            }}
             maxLength={6}
-            placeholder="123456"
+            placeholder="6-digit code"
           />
           <Button
             fullWidth
             disabled={loading || otp.trim().length < 6}
-            onClick={handleVerifyOtp}
+            onClick={() => handleVerifyOtp()}
           >
             {loading ? 'Verifying...' : 'Verify & continue'}
           </Button>
@@ -200,26 +252,22 @@ export function LoginScreen() {
             <button
               type="button"
               disabled={timer > 0 || loading}
-              onClick={handleSendOtp}
+              onClick={() => handleSendOtp()}
               className="min-h-[44px] font-semibold text-[var(--primary-text)] disabled:opacity-50 cursor-pointer"
             >
               {timer > 0 ? `Resend in ${timer}s` : 'Resend OTP'}
             </button>
             <button
               type="button"
-              onClick={() => setMode('phone')}
+              onClick={() => {
+                lastAutoSentPhoneRef.current = '';
+                setMode('phone');
+              }}
               className="min-h-[44px] font-semibold text-[var(--muted)] cursor-pointer"
             >
               Change number
             </button>
           </div>
-          <Button
-            variant="secondary"
-            fullWidth
-            onClick={() => navigate('/onboarding')}
-          >
-            New user? Start onboarding
-          </Button>
         </>
       )}
 

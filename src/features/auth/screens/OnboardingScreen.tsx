@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, MapPin, Bell } from 'lucide-react';
 import { Button, Input } from '../../../components/ui';
+import { auth } from '../../../lib/firebase';
 import { useAppStore } from '../../../store/useAppStore';
 import type { Species } from '../../../types';
 
@@ -9,14 +10,17 @@ const TAKEN_USERNAMES = ['admin', 'petogram', 'support'];
 
 export function OnboardingScreen() {
   const navigate = useNavigate();
+  const owner = useAppStore((s) => s.owner);
   const updateOwner = useAppStore((s) => s.updateOwner);
   const addPet = useAppStore((s) => s.addPet);
   const showToast = useAppStore((s) => s.showToast);
 
   const [step, setStep] = useState<'owner' | 'pet' | 'permissions'>('owner');
 
-  const [ownerName, setOwnerName] = useState('Rakib');
-  const [username, setUsername] = useState('rakib_kolkata');
+  const [ownerName, setOwnerName] = useState(
+    auth.currentUser?.displayName || ''
+  );
+  const [username, setUsername] = useState('');
   const [city, setCity] = useState('Kolkata');
 
   const [petName, setPetName] = useState('');
@@ -32,7 +36,13 @@ export function OnboardingScreen() {
 
   const handleSaveOwner = () => {
     if (!isUsernameFree) return;
-    updateOwner({ name: ownerName, username: username.trim(), city });
+    updateOwner({
+      uid: auth.currentUser?.uid || owner.uid,
+      name: ownerName.trim(),
+      username: username.trim(),
+      city: city.trim() || 'Kolkata',
+      phone: auth.currentUser?.phoneNumber || owner.phone,
+    });
     setStep('pet');
   };
 
@@ -40,8 +50,8 @@ export function OnboardingScreen() {
     if (petName.trim()) {
       addPet({
         id: `pet_${Date.now()}`,
-        ownerId: 'owner_rakib',
-        ownerName,
+        ownerId: auth.currentUser?.uid || owner.uid,
+        ownerName: ownerName.trim() || owner.name,
         handle: petName.trim().toLowerCase().replace(/\s+/g, '_'),
         name: petName.trim(),
         species,

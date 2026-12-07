@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Camera, LocateFixed, Plus, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Button, IconButton, Input } from '../../../components/ui';
+import { Button, IconButton, Input, PhoneInput } from '../../../components/ui';
 import { encodeGeohash } from '../../../lib/geo';
 import { compressImage } from '../../../lib/media';
 import { getCurrentPosition } from '../../../lib/native';
@@ -476,23 +476,19 @@ export function ReportLostScreen() {
           </div>
 
           {needsWhatsapp && (
-            <Input
+            <PhoneInput
               label="WhatsApp number (shown to finder)"
-              type="tel"
               value={whatsappNumber}
-              onChange={(e) => setWhatsappNumber(e.target.value)}
-              placeholder="+91 98300 12345"
+              onChangePhone={(e164) => setWhatsappNumber(e164)}
               required
             />
           )}
 
           {needsCall && (
-            <Input
+            <PhoneInput
               label="Call number (shown to finder)"
-              type="tel"
               value={callNumber}
-              onChange={(e) => setCallNumber(e.target.value)}
-              placeholder="+91 98300 12345"
+              onChangePhone={(e164) => setCallNumber(e164)}
               required
             />
           )}

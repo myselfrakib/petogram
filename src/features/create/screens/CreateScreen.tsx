@@ -132,7 +132,7 @@ export function CreateScreen() {
         bgColor: authorAccent,
         mediaUrl: activeMedia.url,
         mediaType: activeMedia.mediaType,
-        caption: caption.trim(),
+        caption: '',
         createdAt: 'Just now',
         expiresAt: '24h left',
       });
@@ -452,8 +452,8 @@ export function CreateScreen() {
         </div>
       ) : (
         <div className="flex flex-col gap-4 flex-1">
-          {/* Compact media + caption header like Instagram */}
-          <div className="flex gap-3 items-start bg-[var(--surface)] rounded-[16px] p-3 border border-[var(--border)]">
+          {/* Preview header */}
+          <div className="flex gap-3 items-center bg-[var(--surface)] rounded-[16px] p-3 border border-[var(--border)]">
             <div className="w-16 h-16 rounded-[10px] overflow-hidden bg-[#14110F] shrink-0">
               {activeMedia?.mediaType === 'video' ? (
                 <div className="w-full h-full flex items-center justify-center text-white">
@@ -467,14 +467,26 @@ export function CreateScreen() {
                 />
               )}
             </div>
-            <textarea
-              rows={3}
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-              placeholder="Write a caption..."
-              className="flex-1 bg-transparent text-[14px] text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none resize-none"
-            />
+            <div className="text-[13px] text-[var(--muted)]">
+              {kind === 'story'
+                ? 'Ready to share to your 24h story.'
+                : `${mediaItems.length} ${mediaItems.length === 1 ? 'item' : 'items'} selected`}
+            </div>
           </div>
+
+          {/* Separate caption writing for posts/reels only */}
+          {kind !== 'story' && (
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[14px] font-semibold">Caption</label>
+              <textarea
+                rows={3}
+                value={caption}
+                onChange={(e) => setCaption(e.target.value)}
+                placeholder="Write a caption for your post..."
+                className="w-full rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] resize-none"
+              />
+            </div>
+          )}
 
           {/* Optional: Post as a pet? */}
           <div className="bg-[var(--surface)] rounded-[14px] p-3.5 border border-[var(--border)] flex flex-col gap-3">

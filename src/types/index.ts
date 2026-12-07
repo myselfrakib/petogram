@@ -27,6 +27,7 @@ export interface PetProfile {
   colour: string;
   marks?: string;
   vaccinated: boolean;
+  vaccinationDate?: string;
   bio: string;
   city: string;
   avatar: string;

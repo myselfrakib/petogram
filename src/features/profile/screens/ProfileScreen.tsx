@@ -28,7 +28,6 @@ export function ProfileScreen() {
 
   const pets = useAppStore((s) => s.pets);
   const updatePet = useAppStore((s) => s.updatePet);
-  const addPet = useAppStore((s) => s.addPet);
   const posts = useAppStore((s) => s.posts);
   const owner = useAppStore((s) => s.owner);
   const updateOwner = useAppStore((s) => s.updateOwner);
@@ -68,7 +67,6 @@ export function ProfileScreen() {
   const [qrOpen, setQrOpen] = useState(false);
   const [editOwnerOpen, setEditOwnerOpen] = useState(false);
   const [editingPet, setEditingPet] = useState<PetProfile | null>(null);
-  const [addPetOpen, setAddPetOpen] = useState(false);
 
   const [ownerNameInput, setOwnerNameInput] = useState(owner.name);
   const [ownerBioInput, setOwnerBioInput] = useState(owner.bio || '');
@@ -79,10 +77,6 @@ export function ProfileScreen() {
   const [editPetBreed, setEditPetBreed] = useState('');
   const [editPetBio, setEditPetBio] = useState('');
   const [editPetAvatar, setEditPetAvatar] = useState('');
-
-  const [newPetName, setNewPetName] = useState('');
-  const [newPetBreed, setNewPetBreed] = useState('');
-  const [newPetAvatar, setNewPetAvatar] = useState('');
 
   const handlePickPhoto = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -359,7 +353,7 @@ export function ProfileScreen() {
           </h2>
           <button
             type="button"
-            onClick={() => setAddPetOpen(true)}
+            onClick={() => navigate('/pets/new')}
             className="min-h-[36px] px-3 rounded-full bg-[var(--primary)] text-[#221C18] text-[12px] font-semibold cursor-pointer"
           >
             + Add pet
@@ -603,74 +597,6 @@ export function ProfileScreen() {
             </Button>
           </div>
         )}
-      </BottomSheet>
-
-      {/* Add Pet Sheet */}
-      <BottomSheet
-        open={addPetOpen}
-        onClose={() => setAddPetOpen(false)}
-        title="Add a pet"
-      >
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <Avatar src={newPetAvatar} alt={newPetName || 'Pet'} size={56} />
-            <label className="min-h-[44px] px-4 rounded-full bg-[var(--surface-subtle)] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer">
-              <Camera size={16} /> Upload photo
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handlePickPhoto(e, setNewPetAvatar)}
-                className="hidden"
-              />
-            </label>
-          </div>
-          <Input
-            label="Pet name"
-            value={newPetName}
-            onChange={(e) => setNewPetName(e.target.value)}
-            placeholder="e.g. Coco"
-          />
-          <Input
-            label="Breed"
-            value={newPetBreed}
-            onChange={(e) => setNewPetBreed(e.target.value)}
-            placeholder="e.g. Beagle"
-          />
-          <Button
-            fullWidth
-            disabled={!newPetName.trim()}
-            onClick={() => {
-              addPet({
-                id: `pet_${Date.now()}`,
-                ownerId: owner.uid,
-                ownerName: owner.name,
-                handle: newPetName.trim().toLowerCase().replace(/\s+/g, '_'),
-                name: newPetName.trim(),
-                species: 'Dog',
-                breed: newPetBreed || 'Indie',
-                sex: 'Male',
-                ageText: '1 year',
-                colour: 'Brown',
-                vaccinated: true,
-                bio: 'New to Petogram!',
-                city: owner.city,
-                avatar: newPetAvatar,
-                accentBg: '#F0D58C',
-                postsCount: 0,
-                followersCount: 0,
-                followingCount: 0,
-                highlights: [],
-              });
-              showToast(`${newPetName.trim()} added!`, 'success');
-              setNewPetName('');
-              setNewPetBreed('');
-              setNewPetAvatar('');
-              setAddPetOpen(false);
-            }}
-          >
-            Add pet to profile
-          </Button>
-        </div>
       </BottomSheet>
     </div>
   );

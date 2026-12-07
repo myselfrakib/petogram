@@ -97,9 +97,16 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 Input.displayName = 'Input';
 
 export function extractIndianDigits(val: string): string {
-  const digits = val.replace(/\D/g, '');
+  const trimmed = val.trim();
+  if (trimmed.startsWith('+91')) {
+    return trimmed.slice(3).replace(/\D/g, '').slice(0, 10);
+  }
+  const digits = trimmed.replace(/\D/g, '');
   if (digits.startsWith('91') && digits.length > 10) {
     return digits.slice(2, 12);
+  }
+  if (digits.startsWith('0') && digits.length > 10) {
+    return digits.slice(1, 11);
   }
   return digits.slice(0, 10);
 }
@@ -145,7 +152,10 @@ export function PhoneInput({
           required={required}
           value={digits10}
           onChange={(e) => {
-            const clean = e.target.value.replace(/\D/g, '').slice(0, 10);
+            const raw = e.target.value;
+            const clean = raw.startsWith('+91')
+              ? raw.slice(3).replace(/\D/g, '').slice(0, 10)
+              : raw.replace(/\D/g, '').slice(0, 10);
             onChangePhone(clean ? `+91${clean}` : '', clean);
           }}
           placeholder={placeholder}

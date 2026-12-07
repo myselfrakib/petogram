@@ -90,6 +90,7 @@ export function LoginScreen() {
       setMode('otp');
       showToast('OTP sent!', 'success');
     } catch (err) {
+      lastAutoSentPhoneRef.current = '';
       const msg = err instanceof Error ? err.message : 'Could not send OTP';
       showToast(msg, 'alert');
     } finally {
